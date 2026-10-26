@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14202b; --muted:#56636f; --line:#e3e8ec; --paper:#fff; --soft:#f2f5f7;
+    --river:#0f6e63; --glass:rgba(255,255,255,.62); --glass-line:rgba(255,255,255,.9);
+    --sky:linear-gradient(180deg,#9cc6d9 0%,#cfe2e6 38%,#e9e1cf 62%,#b9a786 100%);
+    --normal:#1D9E75; --waspada:#BA7517; --siaga:#D85A30; --bahaya:#A32D2D; --stale:#8A939B;
+    --t-normal:#157a5a; --t-waspada:#8A5410; --t-siaga:#A8401B; --t-bahaya:#A32D2D; --t-stale:#5d666e;
+    --bowl:#dbe7ec; --bowl-line:#b9c9d1; --tick-off:#c9d1d7;
+  }
+  .dark{
+    --ink:#e6edf2; --muted:#9fb0bc; --line:#2a3640; --paper:#15202a; --soft:#1c2832;
+    --river:#3fbf9f; --glass:rgba(14,24,32,.62); --glass-line:rgba(255,255,255,.08);
+    --sky:linear-gradient(180deg,#0e1b26 0%,#13283a 40%,#1d3140 65%,#2a2f2c 100%);
+    --t-normal:#4fd1a5; --t-waspada:#e6a54a; --t-siaga:#f08a62; --t-bahaya:#f07a7a; --t-stale:#a9b3bb;
+    --bowl:#1f2f3a; --bowl-line:#33475a; --tick-off:#33424e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--sky);min-height:100vh;padding:28px 32px 60px;transition:background .3s}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--river);outline-offset:2px}
+
+  .demo{max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--ink)}
+  .demo b{margin-right:4px}
+  .demo button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
+  .demo button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .demo .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+
+  .frame{max-width:1240px;margin:0 auto;border-radius:28px;padding:22px;background:var(--glass);backdrop-filter:blur(22px);border:1px solid var(--glass-line);box-shadow:0 30px 80px rgba(0,0,0,.16)}
+  header{display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand b{font-size:19px;font-weight:800;display:block;line-height:1.1}
+  .brand small{font-size:12px;color:var(--muted)}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--river);color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700}
+  .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .fresh{font-size:12px;color:var(--muted);text-align:right;line-height:1.35;margin-right:8px}
+  .fresh strong{color:var(--ink)}
+  .icon-btn{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px}
+
+  .hero{display:grid;grid-template-columns:320px 1fr 290px;gap:8px;margin-top:6px;min-height:430px}
+  .lead h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:30px 0 12px;font-weight:800}
+  .lead h1 em{font-style:normal}
+  .lead p.sum{font-size:15px;line-height:1.55;color:var(--muted);margin:0 0 22px}
+  .stat{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:14px;padding:8px;margin-left:-8px}
+  .stat.click:hover{background:var(--paper);border-color:var(--line)}
+  .stat .ic{width:40px;height:40px;border-radius:12px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:600}
+  .stat .v{font-size:22px;font-weight:800}
+  .stat .d{font-size:12px;font-weight:600;color:var(--muted)}
+  .stat .go{font-size:12px;font-weight:700;color:var(--river);margin-top:2px}
+
+  .gauge{position:relative}
+  .gauge svg{width:100%;display:block}
+  .wave{animation:flow 6s linear infinite}
+  @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+  .stale .wave{animation:none}
+  @media (prefers-reduced-motion:reduce){.wave{animation:none}}
+
+  .card{background:var(--paper);border-radius:18px;border:1px solid var(--line);padding:16px}
+  .card h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .link{border:0;background:none;color:var(--river);font-size:12px;font-weight:700;padding:4px 2px}
+  .cam{border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(170deg,#7d9c8a,#3f5f5c 55%,#2b4549);color:#fff;width:100%;border:0;padding:0;display:block}
+  .cam .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;opacity:.85}
+  .tag-live{position:absolute;top:8px;left:8px;background:#B42318;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+  .ts{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.6);font-size:11px;padding:2px 6px;border-radius:5px}
+  .enlarge{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.92);color:#14202b;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px}
+  .seg{display:flex;gap:2px;background:var(--soft);border-radius:8px;padding:2px}
+  .seg button{border:0;background:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+
+  .below{display:grid;grid-template-columns:1.9fr 1fr;gap:12px}
+  .ev{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .ev:last-of-type{border-bottom:0}
+  .lv{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+  .ev b{font-size:13px;display:block}.ev small{font-size:12px;color:var(--muted)}
+  .ev time{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* WhatsApp: menempel di log peringatan karena isi saluran = peringatan yang sama */
+  .wa{display:grid;grid-template-columns:28px 1fr;row-gap:10px;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e9f6ee;color:#0b5c2f;text-decoration:none}
+  .wa svg{width:26px;height:26px;color:#1a9e52;align-self:start}
+  .wa b{display:block;font-size:13px;line-height:1.35}.wa small{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:#2d6a45}
+  .wa-cta{grid-column:1/-1;text-align:center;font-size:13px;font-weight:700;background:#0b6b35;color:#fff;padding:8px 12px;border-radius:9px}
+  .wa:hover .wa-cta{background:#08532a}
+  .dark .wa{background:#16302a;color:#cdeedb}.dark .wa small{color:#9fd3b4}.dark .wa svg{color:#4fd18a}
+  /* POPUP: <dialog> bawaan browser, Escape menutup, fokus terkunci di dalam */
+  dialog{border:0;padding:0;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.35);max-width:min(96vw,1100px);width:100%}
+  dialog::backdrop{background:rgba(10,20,28,.55);backdrop-filter:blur(4px)}
+  .dlg-h{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .dlg-h h2{margin:0;font-size:18px;font-weight:800}
+  .dlg-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .close{margin-left:auto;width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-size:20px;line-height:1}
+  .dlg-b{padding:18px 20px}
+
+  .cctv-grid{display:grid;grid-template-columns:1fr 260px;gap:16px}
+  .facts div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .facts div span{color:var(--muted)} .facts div b{font-variant-numeric:tabular-nums}
+
+  .days{display:flex;gap:6px;margin-bottom:14px}
+  .hours{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  .hr{border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-size:12px}
+  .hr.now{border-color:var(--river);border-width:2px}
+  .hr .t{font-weight:700} .hr .c{font-size:20px;font-weight:800;margin:6px 0 2px} .hr small{display:block;color:var(--muted);line-height:1.4}
+  .hr svg{width:26px;height:26px;margin-top:6px}
+  .attr{font-size:11px;color:var(--muted);margin-top:12px}
+
+  .alarm{max-width:560px;border-top:8px solid var(--bahaya)}
+  .alarm .big{font-size:56px;font-weight:800;letter-spacing:-.03em;color:var(--t-bahaya);line-height:1}
+  .alarm .acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .btn{border-radius:11px;padding:11px 16px;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--paper)}
+  .btn.primary{background:var(--bahaya);color:#fff;border-color:var(--bahaya)}
+  .pulse{width:12px;height:12px;border-radius:50%;background:var(--bahaya);display:inline-block;margin-right:8px;animation:pl 1.6s ease-out infinite}
+  @keyframes pl{0%{box-shadow:0 0 0 0 rgba(163,45,45,.6)}100%{box-shadow:0 0 0 12px rgba(163,45,45,0)}}
+  @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+  /* ===== v5 COMPACT: satu layar tanpa scroll (desktop >= 1280x720) ===== */
+  body{padding:12px 16px;min-height:0;height:100vh;display:flex;flex-direction:column}
+  .demo{position:fixed;left:12px;bottom:12px;z-index:50;margin:0;max-width:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:11px}
+  .demo button{padding:3px 8px;font-size:11px}
+  .demo > span:last-child{display:none}
+  .frame{flex:1;min-height:0;width:100%;display:grid;grid-template-rows:auto minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:14px 18px;border-radius:24px}
+  .logo{width:34px;height:34px}
+  .brand b{font-size:17px}
+  .icon-btn{width:38px;height:38px}
+  .hero{min-height:0;margin:0;grid-template-columns:minmax(260px,300px) minmax(0,1fr) minmax(260px,300px)}
+  .lead{display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .lead h1{font-size:clamp(24px,2.4vw,32px);margin:0 0 6px}
+  .lead p.sum{font-size:14px;margin:0 0 10px;line-height:1.45}
+  .stat{margin-bottom:2px;padding:6px 8px}
+  .stat .v{font-size:19px}
+  .gauge{min-height:0;display:flex;align-items:center;justify-content:center}
+  .gauge svg{height:100%;width:auto;max-width:100%}
+  aside{min-height:0}
+  aside .card{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px}
+  aside .card h3{margin-bottom:8px}
+  .wa{padding:9px 11px;row-gap:8px}
+  .wa b{font-size:12px}.wa small{font-size:11px}
+  .wa-cta{padding:6px 10px;font-size:12px}
+  .below{min-height:0;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+  .below .card{display:flex;flex-direction:column;min-height:0;padding:12px 16px}
+  .below .card h3{margin-bottom:6px}
+  #chart-small{flex:1;min-height:0}
+  .alerts{flex:1;min-height:0;overflow:auto}
+  .ev{padding:6px 0}
+  .lv{width:30px;height:30px}
+  footer{margin:8px auto 0 !important;font-size:12px !important;width:100%}
+</style>
+</head>
+<body>
+
+<div class="demo" role="group" aria-label="Kontrol demo mockup">
+  <b>Demo mockup:</b>
+  <span>Kondisi</span>
+  <button data-s="normal">Normal</button><button data-s="waspada" aria-pressed="true">Waspada</button><button data-s="siaga">Siaga</button><button data-s="bahaya">Bahaya</button><button data-s="stale">Data basi</button>
+  <span class="sep"></span>
+  <span>Popup</span>
+  <button data-open="dlg-cctv">CCTV</button><button data-open="dlg-weather">Cuaca</button><button data-open="dlg-trend">Tren</button><button data-open="dlg-alarm">Alarm bahaya</button>
+  <span style="color:var(--muted)">Angka & waktu contoh, nama titik dari dashboard live.</span>
+</div>
+
+<div class="frame">
+  <header>
+    <div class="brand"><span class="logo">[LOGO]</span><div><b>SiJagaKali</b><small>Peringatan dini banjir, Desa Bojong Kulur</small></div></div>
+    <div class="hdr-right">
+      <div class="fresh" id="fresh">Data terakhir<br><strong>1 menit lalu</strong></div>
+      <button class="icon-btn" id="mute" aria-label="Matikan sirine" title="Sirine aktif, klik untuk mute">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h3l4-3v10l-4-3H3z"/><path id="mute-w" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/></svg>
+      </button>
+      <button class="icon-btn" id="theme" aria-label="Ganti tema terang/gelap">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 12.5A6.5 6.5 0 1 1 7.5 4a5 5 0 0 0 8.5 8.5z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero" id="hero">
+    <div class="lead">
+      <h1 id="title"></h1>
+      <p class="sum" id="sum"></p>
+      <button class="stat click" data-open="dlg-weather">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#3b6e8f" stroke-width="2"><path d="M5 12a4 4 0 0 1 1-7.9A5 5 0 0 1 15.5 6 3 3 0 0 1 15 12H5z"/><path d="M7 15l-1 2M11 15l-1 2M15 15l-1 2"/></svg></span>
+        <span><span class="k" style="display:block">Cuaca BMKG sekarang</span><span class="v" style="display:block">27°C, Hujan ringan</span><span class="d" style="display:block">Lembap 77%, angin 3 km/j</span><span class="go" style="display:block">Lihat prakiraan per jam</span></span>
+      </button>
+      <div class="stat">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15l4-5 3 3 6-8"/></svg></span>
+        <span><span class="k" style="display:block">Perubahan 1 jam terakhir</span><span class="v" style="display:block" id="rate"></span></span>
+      </div>
+    </div>
+
+    <div class="gauge" id="gauge"></div>
+
+    <aside style="display:flex;flex-direction:column">
+      <a class="wa" style="margin:0 0 12px" href="https://whatsapp.com/channel/0029Vb9alCd5K3zSQTZhvA2V" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>
+        <span><b>Ikuti Saluran WhatsApp SiJagaKali – Desa Bojongkulur</b><small>Dapatkan kabar ketinggian air dan peringatan banjir terbaru langsung di WhatsApp Anda.</small></span>
+        <span class="wa-cta">Ikuti saluran ↗</span>
+      </a>
+      <div class="card">
+        <h3>CCTV Sungai Cileungsi
+          <span class="seg" role="group" aria-label="Mode CCTV"><button aria-pressed="true">Snapshot</button><button aria-pressed="false">Live</button></span>
+        </h3>
+        <button class="cam" style="flex:1;min-height:0" data-open="dlg-cctv" aria-label="Perbesar CCTV">
+          <img src="2026-10-26-cctv-node-001.jpg" alt="Snapshot CCTV Sungai Cileungsi" style="image-orientation:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span class="ts">26 Okt, 16.04 WIB</span><span class="enlarge">Perbesar</span>
+        </button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="below">
+    <div class="card">
+      <h3>Tinggi air 24 jam terakhir <button class="link" data-open="dlg-trend">Buka grafik lengkap</button></h3>
+      <div id="chart-small"></div>
+    </div>
+    <div class="card">
+      <h3>Peringatan terbaru</h3>
+      <div class="alerts">
+      <div class="ev"><span class="lv" style="background:var(--waspada)">S3</span><div><b>Naik ke Waspada</b><small>WhatsApp terkirim, 278 cm</small></div><time>10.57</time></div>
+      <div class="ev"><span class="lv" style="background:var(--normal)">S4</span><div><b>Kembali Normal</b><small>WhatsApp terkirim, 96 cm</small></div><time>10.57</time></div>
+      <div class="ev"><span class="lv" style="background:var(--siaga)">S2</span><div><b>Naik ke Siaga</b><small>WhatsApp terkirim, 312 cm</small></div><time>24 Okt</time></div>
+      <div class="ev"><span class="lv" style="background:var(--bahaya)">S1</span><div><b>Bahaya</b><small>WhatsApp terkirim, 520 cm</small></div><time>24 Okt</time></div>
+      <div class="ev"><span class="lv" style="background:var(--siaga)">S2</span><div><b>Naik ke Siaga</b><small>WhatsApp terkirim, 305 cm</small></div><time>24 Okt</time></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer style="max-width:1240px;margin:18px auto 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--ink)">
+  <span>© 2026 SiJagaKali</span>
+  <span>Powered by <a href="https://inspiralabs.id" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:700;text-underline-offset:3px">InspiraLabs</a></span>
+</footer>
+
+<!-- 1. CCTV diperbesar -->
+<dialog id="dlg-cctv" aria-labelledby="t-cctv">
+  <div class="dlg-h">
+    <div><h2 id="t-cctv">CCTV Sungai Cileungsi</h2><p>Jembatan PT Wika</p></div>
+    <span class="seg" role="group" aria-label="Mode CCTV" style="margin-left:24px;align-self:center"><button aria-pressed="true">Snapshot</button><button aria-pressed="false">Live</button></span>
+    <button class="close" aria-label="Tutup">×</button>
+  </div>
+  <div class="dlg-b cctv-grid">
+    <div class="cam" style="aspect-ratio:16/9"><img src="2026-10-26-cctv-node-001.jpg" alt="Snapshot CCTV Sungai Cileungsi, ukuran penuh" style="image-orientation:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000"><span class="ts">Diambil 26 Okt 2026, 16.04 WIB</span></div>
+    <div>
+      <div class="facts">
+        <div><span>Tinggi air saat foto diambil</span><b>278 cm</b></div>
+        <div><span>Status</span><b style="color:var(--t-waspada)">Waspada</b></div>
+        <div><span>Tinggi air sekarang</span><b>278 cm</b></div>
+        <div><span>Snapshot berikutnya</span><b>± 5 menit</b></div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.5">Gambar ini foto dari perangkat, bukan video. Pilih <b>Live</b> untuk siaran langsung bila jaringan memungkinkan.</p>
+    </div>
+  </div>
+</dialog>
+
+<!-- 2. Prakiraan cuaca -->
+<dialog id="dlg-weather" aria-labelledby="t-w">
+  <div class="dlg-h">
+    <div><h2 id="t-w">Prakiraan cuaca, Bojong Kulur</h2><p>Kec. Gunung Putri, Kab. Bogor. Diperbarui 11.00 WIB</p></div>
+    <button class="close" aria-label="Tutup">×</button>
+  </div>
+  <div class="dlg-b">
+    <div class="days seg" role="group" aria-label="Pilih hari" style="display:inline-flex"><button aria-pressed="true">Hari ini</button><button aria-pressed="false">Besok</button><button aria-pressed="false">Lusa</button></div>
+    <div class="hours" id="hours"></div>
+    <p class="attr">Sumber: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</p>
+  </div>
+</dialog>
+
+<!-- 3. Grafik tren lengkap -->
+<dialog id="dlg-trend" aria-labelledby="t-tr">
+  <div class="dlg-h">
+    <div><h2 id="t-tr">Tinggi air Sungai Cileungsi</h2><p>Garis putus-putus = ambang Waspada 100, Siaga 300, Awas 500 cm</p></div>
+    <span class="seg" role="group" aria-label="Rentang waktu" style="margin-left:24px;align-self:center"><button aria-pressed="false">6 jam</button><button aria-pressed="true">24 jam</button><button aria-pressed="false">3 hari</button></span>
+    <button class="close" aria-label="Tutup">×</button>
+  </div>
+  <div class="dlg-b">
+    <div id="chart-big"></div>
+    <div style="display:flex;gap:24px;font-size:13px;margin-top:8px;color:var(--muted)">
+      <span>Tertinggi <b style="color:var(--ink)">312 cm</b>, 24 Okt 17.40</span><span>Terendah <b style="color:var(--ink)">41 cm</b>, 25 Okt 07.21</span><span>Sekarang <b style="color:var(--ink)">278 cm</b></span>
+    </div>
+  </div>
+</dialog>
+
+<!-- 4. Alarm bahaya -->
+<dialog id="dlg-alarm" class="alarm" aria-labelledby="t-al" role="alertdialog">
+  <div class="dlg-b" style="padding:24px">
+    <div style="display:flex;align-items:center;font-weight:800;color:var(--t-bahaya);font-size:14px"><span class="pulse"></span>Bahaya (Siaga 1)</div>
+    <h2 id="t-al" style="font-size:26px;margin:10px 0 6px;line-height:1.2">Sungai Cileungsi melewati ambang Awas</h2>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:14px">Jembatan PT Wika, 26 Okt 2026, 14.32 WIB</p>
+    <div class="big">520 <span style="font-size:22px">cm</span></div>
+    <p style="font-size:14px;color:var(--muted);margin:6px 0 0">20 cm di atas ambang Awas 500 cm, naik 34 cm dalam 1 jam.</p>
+    <div class="acts">
+      <button class="btn primary" id="alarm-mute">Matikan sirine</button>
+      <button class="btn" data-open="dlg-cctv">Lihat CCTV</button>
+      <button class="btn close-alarm">Tutup</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Muncul lagi bila ada titik lain yang masuk Bahaya.</p>
+  </div>
+</dialog>
+
+<script>
+const C={normal:'#1D9E75',waspada:'#BA7517',siaga:'#D85A30',bahaya:'#A32D2D',stale:'#8A939B'};
+const LBL={normal:'Normal',waspada:'Waspada',siaga:'Siaga',bahaya:'Bahaya'};
+const SIAGA={normal:'Siaga 4',waspada:'Siaga 3',siaga:'Siaga 2',bahaya:'Siaga 1'};
+const T={waspada:100,siaga:300,awas:500}; const MAX=600; /* skala = ambang Awas + 20% */
+const LEVELS={normal:62,waspada:278,siaga:341,bahaya:520,stale:278};
+const zoneOf=v=>v>=T.awas?'bahaya':v>=T.siaga?'siaga':v>=T.waspada?'waspada':'normal';
+let state='waspada';
+
+function gauge(level,stale){
+  const W=600,H=430,cx=300,cy=380,R1=250,R2=222;
+  const pt=(v,r)=>{const a=Math.PI*(1-v/MAX);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
+  const col=v=>stale?C.stale:C[zoneOf(v)];
+  let s=`<svg viewBox="-70 0 ${W+140} ${H}" role="img" aria-label="Tinggi air ${level} cm">`;
+  s+=`<defs><clipPath id="bowl"><path d="M${cx-125} ${cy} A125 125 0 0 1 ${cx+125} ${cy}Z"/></clipPath>
+  <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${stale?'#9aa5ad':'#3f8fb0'}"/><stop offset="1" stop-color="${stale?'#5f6a72':'#1c4f66'}"/></linearGradient></defs>`;
+  for(let v=0;v<=MAX;v+=7.5){const major=v%60===0,done=v<=level;const [x1,y1]=pt(v,R1),[x2,y2]=pt(v,major?R2-8:R2);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${done?col(v):'var(--tick-off)'}" stroke-width="${major?3:2}" stroke-linecap="round"/>`;}
+  for(const [l,v] of [['Waspada',T.waspada],['Siaga',T.siaga],['Awas',T.awas]]){
+    const [x,y]=pt(v,R1+14),[a,b]=pt(v,R1+4),[c,d]=pt(v,R2-4);
+    const anc=v<MAX/2-10?'end':v>MAX/2+10?'start':'middle';
+    s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${C[zoneOf(v)]}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/>`;
+    s+=`<text x="${x}" y="${y}" text-anchor="${anc}" font-size="16" font-weight="700" fill="var(--ink)">${l} <tspan fill="var(--muted)" font-weight="600">${v}</tspan></text>`;}
+  const [mx,my]=pt(Math.min(level,MAX),R1+2);
+  s+=`<circle cx="${mx}" cy="${my}" r="9" fill="var(--paper)" stroke="${col(level)}" stroke-width="4"/>`;
+  const wy=cy-125*(Math.min(level,MAX)/MAX);let w=`M${cx-300} ${wy}`;for(let x=cx-300;x<cx+420;x+=60)w+=` q30 -8 60 0`;
+  s+=`<path d="M${cx-125} ${cy} A125 125 0 0 1 ${cx+125} ${cy}Z" fill="var(--bowl)" stroke="var(--bowl-line)"/>`;
+  s+=`<g clip-path="url(#bowl)"><g class="wave"><path d="${w} L${cx+420} ${cy} L${cx-300} ${cy}Z" fill="url(#wat)"/><path d="${w}" fill="none" stroke="#cfe8f2" stroke-width="2" opacity="${stale?0:1}"/></g></g></svg>`;
+  s=s.replace('</svg>',`<text x="${cx}" y="${cy-136}" text-anchor="middle" fill="var(--ink)" font-weight="800" letter-spacing="-2"><tspan font-size="62">${level}</tspan><tspan font-size="24" dx="6">cm</tspan></text><text x="${cx}" y="${cy+30}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--muted)">${stale?'pembacaan terakhir, belum diperbarui':'tinggi muka air saat ini'}</text></svg>`);
+  return s;
+}
+
+function chart(el,w,h,pts){
+  const y=v=>h-24-(v/MAX)*(h-40), x=i=>36+i*(w-46)/(pts.length-1);
+  let p=pts.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  let s=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block">`;
+  for(const v of [0,200,400,600])s+=`<text x="0" y="${y(v)+4}" font-size="10" fill="var(--muted)">${v}</text><line x1="36" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;
+  for(const [k,v] of [['waspada',100],['siaga',300],['bahaya',500]])s+=`<line x1="36" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="${C[k]}" stroke-dasharray="5 4"/>`;
+  s+=`<path d="${p} L${x(pts.length-1)} ${y(0)} L36 ${y(0)}Z" fill="${C[state==='stale'?'stale':zoneOf(pts.at(-1))]}" opacity=".14"/>`;
+  s+=`<path d="${p}" fill="none" stroke="${C[state==='stale'?'stale':zoneOf(pts.at(-1))]}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${x(pts.length-1)}" cy="${y(pts.at(-1))}" r="5" fill="var(--paper)" stroke="${C[state==='stale'?'stale':zoneOf(pts.at(-1))]}" stroke-width="2.5"/>`;
+  ['24 jam lalu','18 jam','12 jam','6 jam','kini'].forEach((t,i)=>s+=`<text x="${36+i*(w-60)/4}" y="${h-4}" font-size="10" fill="var(--muted)">${t}</text>`);
+  el.innerHTML=s+'</svg>';
+}
+function series(end){const a=[];for(let i=0;i<48;i++){const t=i/47;a.push(Math.round(60+ (end-60)*Math.pow(t,2.2) + Math.sin(i*1.3)*18*t));}a[47]=end;return a;}
+
+function render(){
+  const stale=state==='stale', lv=LEVELS[state], z=zoneOf(lv);
+  document.getElementById('gauge').innerHTML=gauge(lv,stale);
+  document.getElementById('hero').classList.toggle('stale',stale);
+  const tcol=stale?'var(--t-stale)':`var(--t-${z})`;
+  document.getElementById('title').innerHTML= stale
+    ? `Sungai Cileungsi <em style="color:${tcol}">belum ada data baru</em>`
+    : `Sungai Cileungsi sedang <em style="color:${tcol}">${LBL[z]}</em>`;
+  const next=z==='normal'?['Waspada',T.waspada]:z==='waspada'?['Siaga',T.siaga]:z==='siaga'?['Awas',T.awas]:null;
+  document.getElementById('sum').textContent= stale
+    ? 'Perangkat belum mengirim data sejak 11.15 WIB. Angka di bawah adalah pembacaan terakhir, bukan kondisi sekarang.'
+    : next ? `${SIAGA[z]}, Jembatan PT Wika. ${next[1]-lv} cm lagi sebelum level ${next[0]}.` : `${SIAGA[z]}, Jembatan PT Wika. ${lv-T.awas} cm di atas ambang Awas.`;
+  document.getElementById('rate').textContent= stale?'Tidak diketahui':'+12 cm';
+  document.getElementById('fresh').innerHTML= stale?'Data terakhir<br><strong style="color:var(--t-stale)">26 Okt, 11.15 WIB</strong>':'Data terakhir<br><strong>1 menit lalu</strong>';
+  const pts=series(lv);
+  const cs=document.getElementById('chart-small');chart(cs,Math.max(cs.clientWidth,300),Math.max(cs.clientHeight,120),pts);
+  chart(document.getElementById('chart-big'),1040,360,pts);
+}
+
+/* prakiraan per jam (contoh) */
+const hrs=[['11.00',27,'Hujan ringan',77,3,1],['12.00',28,'Hujan ringan',74,4,1],['13.00',28,'Berawan',70,5,0],['14.00',27,'Hujan sedang',82,6,2],['15.00',26,'Hujan sedang',86,5,2],['16.00',25,'Hujan ringan',88,4,1],['17.00',25,'Berawan',85,3,0],['18.00',24,'Berawan',87,2,0]];
+const ico=r=>`<svg viewBox="0 0 26 26" fill="none" stroke="#3b6e8f" stroke-width="1.8"><path d="M7 15a4.5 4.5 0 0 1 1-8.9A6 6 0 0 1 19.5 8 3.5 3.5 0 0 1 19 15H7z"/>${r?`<path d="M9 18l-1 3M13 18l-1 3${r>1?'M17 18l-1 3':''}"/>`:''}</svg>`;
+document.getElementById('hours').innerHTML=hrs.map((h,i)=>`<div class="hr ${i?'':'now'}"><div class="t">${i?h[0]:'Sekarang'}</div>${ico(h[5])}<div class="c">${h[1]}°</div><small>${h[2]}</small><small>Lembap ${h[3]}%</small><small>Angin ${h[4]} km/j</small></div>`).join('');
+
+/* interaksi */
+document.querySelectorAll('.demo [data-s]').forEach(b=>b.onclick=()=>{state=b.dataset.s;document.querySelectorAll('.demo [data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();if(state==='bahaya')document.getElementById('dlg-alarm').showModal();});
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'); if(o){document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById(o.dataset.open).showModal();}
+  if(e.target.closest('.close,.close-alarm'))e.target.closest('dialog').close();
+  const sb=e.target.closest('.seg button'); if(sb)sb.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===sb));
+});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
+let muted=false;const setMute=m=>{muted=m;document.getElementById('mute-w').style.display=m?'none':'';const b=document.getElementById('mute');b.setAttribute('aria-label',m?'Nyalakan sirine':'Matikan sirine');b.title=m?'Sirine di-mute, klik untuk nyalakan':'Sirine aktif, klik untuk mute';document.getElementById('alarm-mute').textContent=m?'Sirine dimatikan':'Matikan sirine';};
+document.getElementById('mute').onclick=()=>setMute(!muted);
+document.getElementById('alarm-mute').onclick=()=>setMute(true);
+document.getElementById('theme').onclick=()=>{document.documentElement.classList.toggle('dark');render();};
+render();
+addEventListener('resize',render);
+</script>
+</body>
+</html>
