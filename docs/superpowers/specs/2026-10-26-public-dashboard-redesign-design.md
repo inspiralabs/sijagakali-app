@@ -2,7 +2,7 @@
 
 Tanggal: 2026-10-26
 Branch: `feat/iot-dashboard-redesign`
-Mockup yang disetujui: [`assets/2026-10-26-public-dashboard-mockup.html`](assets/2026-10-26-public-dashboard-mockup.html) (buka langsung di browser; baris "Demo mockup" di kiri bawah hanya alat bantu, tidak ikut dibangun)
+Mockup yang disetujui: [`assets/2026-10-26-public-dashboard-mockup.html`](assets/2026-10-26-public-dashboard-mockup.html) (versi v9, responsif; buka langsung di browser dan ubah lebar jendela untuk melihat tiga tata letak. Baris "Demo mockup" hanya alat bantu, tidak ikut dibangun)
 
 ## Maksud dan alasan
 
@@ -86,11 +86,11 @@ Saat ini hanya ada 1 titik (Sungai Cileungsi, Jembatan PT Wika, node-001).
 
 ## Popup (empat)
 
-Semua popup: tertutup dengan Esc, tombol ×, atau klik di luar; fokus terkunci di dalam selama terbuka; fokus kembali ke pemicu setelah ditutup. Pakai `Dialog` (shadcn) yang sudah ada, kecuali alarm memakai `AlertDialog`.
+Semua popup: tertutup dengan Esc, tombol ×, atau klik di luar; fokus terkunci di dalam selama terbuka; fokus awal di tombol tutup (bukan tombol pilihan pertama, agar pilihan aktif tidak tampak berganti); fokus kembali ke pemicu setelah ditutup. Semua popup memakai tema halaman (terang/gelap), termasuk CCTV (pemilik menolak varian CCTV gelap permanen). Pakai `Dialog` (shadcn) yang sudah ada, kecuali alarm memakai `AlertDialog`.
 
 1. **CCTV diperbesar** (dialog baru khusus publik; dialog `CctvPanel` lama tetap untuk admin): judul "CCTV {nama}", lokasi, pilihan Snapshot/Live. Kiri: gambar utuh (`object-fit: contain`, latar hitam), stempel "Diambil {tanggal jam}". Kanan: daftar fakta "Tinggi air saat foto diambil", "Status", "Tinggi air sekarang", "Snapshot berikutnya" (dari `snapshotIntervalMin` perangkat, bukan angka karangan). Catatan kecil bahwa snapshot adalah foto, pilih Live untuk siaran langsung.
 2. **Prakiraan cuaca:** judul "Prakiraan cuaca, {desa}", lokasi kecamatan/kabupaten dan jam pembaruan. Tab hari dari `forecast.days` (label hari dari data). Baris kartu per jam: jam (yang pertama "Sekarang", diberi garis tepi tebal), ikon, suhu, kondisi, kelembapan, angin. Atribusi BMKG di bawah.
-3. **Grafik tren lengkap:** judul "Tinggi air {nama}", keterangan garis ambang. Pilihan rentang 6 jam / 24 jam / 3 hari. Grafik besar, lalu ringkasan "Tertinggi", "Terendah" (dengan waktu), "Sekarang".
+3. **Grafik tren lengkap:** judul "Tinggi air {nama}", keterangan garis ambang. Pilihan rentang 6 jam / 24 jam / 3 hari. Grafik besar (digambar sesuai ukuran popup saat dibuka), lalu tiga kotak ringkasan: "Sekarang" (cm + status), "Tertinggi" dan "Terendah" (cm + waktu).
 4. **Alarm bahaya** (menggantikan banner `DangerAlarm` di halaman publik saja): muncul otomatis saat sebuah titik masuk Bahaya. Garis merah tebal di atas, penanda titik merah berdenyut + "Bahaya (Siaga 1)", judul "{nama} melewati ambang Awas", lokasi dan waktu, angka besar cm, kalimat "{X} cm di atas ambang Awas {A} cm, naik {Y} cm dalam 1 jam." Tombol: "Matikan sirine" (aksi utama, set mute), "Lihat CCTV" (tutup alarm, buka popup CCTV), "Tutup". Perilaku notifikasi browser yang ada di `DangerAlarm` tetap.
    - **Muncul lagi (diputuskan pemilik):** menutup alarm hanya berlaku untuk satu kejadian. Bila titik keluar dari Bahaya lalu masuk Bahaya lagi, alarm muncul lagi. Catatan di popup: "Muncul lagi bila titik ini atau titik lain kembali masuk Bahaya."
    - **Data basi (diputuskan pemilik):** alarm tidak muncul otomatis bila data titik itu basi. Hero tetap memakai kondisi data basi, dengan kalimat keadaan yang menyebut bahwa pembacaan terakhirnya Bahaya.
@@ -101,7 +101,29 @@ Light dan dark harus sama-sama lengkap (latar, bingkai, kartu, gauge, grafik, po
 
 ## Mobile dan layar kecil
 
-Satu layar hanya berlaku untuk desktop. Di bawah ~1024 px, halaman menggulir biasa dengan urutan: header, judul + kalimat keadaan, gauge, banner WhatsApp, CCTV, cuaca + perubahan 1 jam, grafik, peringatan, footer. Tidak boleh ada overflow horizontal; target sentuh minimal 44 px. Popup di ponsel tampil hampir layar penuh.
+Tiga bentuk tata letak (disetujui pemilik lewat mockup v9):
+
+1. **Desktop, lebar >= 1280 px dan tinggi >= 700 px:** satu layar tanpa scroll (bagian di atas). Layar lebar tapi pendek (< 700 px) memakai mode menggulir.
+2. **Tablet / laptop kecil, 700 sampai 1279 px:** halaman menggulir, dua kolom dengan area berurutan:
+   - header (penuh)
+   - judul + kalimat keadaan + cuaca + perubahan 1 jam (kiri) | gauge (kanan)
+   - banner WhatsApp (penuh, satu baris, tombol di kanan)
+   - CCTV (kiri, gambar 16:9) | peringatan terbaru (kanan)
+   - grafik 24 jam (penuh, tinggi ~230 px)
+3. **Ponsel, < 700 px:** satu kolom dengan urutan: header, judul, kalimat keadaan, gauge, cuaca, perubahan 1 jam, banner WhatsApp, CCTV (16:9), grafik (~190 px), peringatan, footer (tengah, dua baris).
+   - Header: subjudul disembunyikan; "Data terakhir" tetap; tombol mute dan tema 44x44 px.
+   - Cuaca dan perubahan 1 jam tampil sebagai kartu terpisah.
+
+Gauge di bawah 1280 px: label di sekeliling cincin hanya angka berwarna zona (100, 300, 500), ditambah legenda di bawah gauge "Ambang: Waspada 100, Siaga 300, Awas 500 cm". Alasan: label lengkap menjadi sekitar 7 px dan tidak terbaca. Angka tinggi air dan label bawahnya diperbesar di ukuran ini.
+
+Aturan umum: tidak ada overflow horizontal di lebar berapa pun; target sentuh minimal 44 px (tombol pilihan Snapshot/Live dan rentang minimal 40 px tinggi, tautan teks diberi area sentuh 44 px); daftar peringatan menggulir di dalam kartu hanya pada mode satu layar.
+
+**Popup di ponsel (diputuskan pemilik):** kartu di tengah layar, jarak 12 px kiri-kanan, tinggi mengikuti isi (`height: fit-content`), maksimal tinggi layar dikurangi 24 px lalu isi menggulir. Bukan menempel di bawah dan bukan layar penuh. Berlaku untuk keempat popup.
+- CCTV: gambar 16:9 selebar kartu di atas, daftar fakta di bawahnya.
+- Tren: grafik ~260 px, ringkasan "Sekarang" selebar kartu, "Tertinggi" dan "Terendah" berdampingan.
+- Cuaca: kartu per jam digeser ke samping (scroll horizontal di dalam popup, snap per kartu).
+- Alarm: tombol aksi berbagi lebar, tinggi minimal 48 px.
+- Pilihan Snapshot/Live dan rentang tren berpindah ke baris sendiri selebar kartu.
 
 ## Temuan teknis yang harus ditangani
 
@@ -126,4 +148,4 @@ Satu layar hanya berlaku untuk desktop. Di bawah ~1024 px, halaman menggulir bia
 
 ## Pemeriksaan sebelum selesai
 
-Antislop mode during: jalankan Delivery Gate antislop (core + UI checklist) dan laporkan PASS/FAIL dengan bukti, termasuk klik semua kontrol (mute, tema, Snapshot/Live, Perbesar, cuaca, grafik lengkap, rentang, alarm, tautan WhatsApp dan InspiraLabs), kedua tema, 1440x900, 1366x768, dan lebar ponsel 375 px, serta tanpa galat konsol.
+Antislop mode during: jalankan Delivery Gate antislop (core + UI checklist) dan laporkan PASS/FAIL dengan bukti, termasuk klik semua kontrol (mute, tema, Snapshot/Live, Perbesar, cuaca, grafik lengkap, rentang, alarm, tautan WhatsApp dan InspiraLabs), kedua tema, 1440x900, 1366x768, tablet 900 px, dan lebar ponsel 375 px, serta tanpa galat konsol.
