@@ -2,7 +2,7 @@
 
 Tanggal: 2026-10-26
 Branch: `feat/iot-dashboard-redesign`
-Mockup yang disetujui: [`assets/2026-10-26-public-dashboard-mockup.html`](assets/2026-10-26-public-dashboard-mockup.html) (versi v9, responsif; buka langsung di browser dan ubah lebar jendela untuk melihat tiga tata letak. Baris "Demo mockup" hanya alat bantu, tidak ikut dibangun)
+Mockup yang disetujui: [`assets/2026-10-26-public-dashboard-mockup.html`](assets/2026-10-26-public-dashboard-mockup.html) (versi v11: v9 responsif + strip kondisi alat + ikon arah di log peringatan; buka langsung di browser dan ubah lebar jendela untuk melihat tiga tata letak. Baris "Demo mockup" hanya alat bantu, tidak ikut dibangun)
 
 ## Maksud dan alasan
 
@@ -48,6 +48,7 @@ Bingkai utama mengisi tinggi viewport, dibagi tiga baris: header, hero (~55%), b
 
 **Header**
 - Kiri: logo, "SiJagaKali", subjudul "Peringatan dini banjir, Desa Bojong Kulur".
+- Tengah-kanan: strip **kondisi alat pantau** (ditambahkan 2026-10-28): baterai (ikon baterai + %), sinyal Wi-Fi (4 batang + kata "Sinyal baik/lemah/..."), suhu sekitar alat (ikon termometer + °C). Tanpa label judul. Item yang datanya kosong **tidak ditampilkan** di publik; bila ketiganya kosong, strip disembunyikan. Di ponsel strip turun menjadi satu baris penuh di bawah header. Alasan penempatan: ini informasi tentang alat, sejenis "Data terakhir", bukan tentang sungai, jadi tidak ditumpuk di kolom judul.
 - Kanan: "Data terakhir" + waktu relatif (berubah ke jam absolut berwarna abu saat basi), tombol mute sirine (perilaku `useSiren` yang ada, termasuk disabled saat sirine dinonaktifkan admin), tombol light/dark (`useTheme`).
 
 **Hero, tiga kolom**
@@ -61,7 +62,7 @@ Bingkai utama mengisi tinggi viewport, dibagi tiga baris: header, hero (~55%), b
 
 **Baris bawah, dua kolom (~1.9 : 1)**
 - Grafik "Tinggi air 24 jam terakhir": area + garis berwarna status saat ini, garis putus-putus untuk tiga ambang, titik di nilai terakhir, label sumbu waktu. Tautan "Buka grafik lengkap" membuka popup tren. Grafik mengisi tinggi kartunya dan digambar ulang saat ukuran berubah.
-- "Peringatan terbaru": 5 entri (`alerts.slice(0, 5)`), tiap entri berisi kode level (S1 sampai S4) berwarna status, judul, keterangan singkat, waktu. Jika tidak muat, daftar menggulir di dalam kartu, bukan halaman.
+- "Peringatan terbaru": 5 entri (`alerts.slice(0, 5)`), tiap entri berisi kotak berwarna status dengan **panah arah** (naik, atau turun untuk "Kembali Normal"; bukan kode "S3"), judul, keterangan "Siaga N · WA terkirim · X cm", waktu. Jika tidak muat, daftar menggulir di dalam kartu, bukan halaman.
 
 **Footer** di luar bingkai: kiri "© {tahun} SiJagaKali", kanan "Powered by InspiraLabs" (tautan https://inspiralabs.id, tab baru). Tanpa "Desa Bojong Kulur".
 
@@ -149,3 +150,12 @@ Aturan umum: tidak ada overflow horizontal di lebar berapa pun; target sentuh mi
 ## Pemeriksaan sebelum selesai
 
 Antislop mode during: jalankan Delivery Gate antislop (core + UI checklist) dan laporkan PASS/FAIL dengan bukti, termasuk klik semua kontrol (mute, tema, Snapshot/Live, Perbesar, cuaca, grafik lengkap, rentang, alarm, tautan WhatsApp dan InspiraLabs), kedua tema, 1440x900, 1366x768, tablet 900 px, dan lebar ponsel 375 px, serta tanpa galat konsol.
+
+## Telemetri alat (ditambahkan 2026-10-28)
+
+Sumber data v1, tanpa perubahan database:
+- Baterai: `sensor_readings.battery_pct` (sensor INA226 ditunda; nilai saat ini kemungkinan kosong).
+- Sinyal: `sensor_readings.rssi` (dBm). Kualitas (keputusan asisten, bisa disetel): >= -60 "Sangat baik", >= -70 "Baik", >= -80 "Lemah", selain itu "Buruk".
+- Suhu: suhu sekitar alat dari sensor DHT22 (belum terpasang). **v1 belum punya kolomnya**; UI memperlakukannya sebagai kosong. Pemilik memutuskan skema database baru disusun di v2 saat sensor sudah ada. `pi_temp_c` (suhu CPU Raspberry Pi) **tidak** dipakai.
+- Nilai kosong/`null` dianggap tidak ada data. Saat data basi, nilai yang tampil adalah pembacaan terakhir.
+- **Wajib diperbaiki:** `fetchDashboard.ts` memetakan `battery: latest?.battery_pct ?? 0` dan `rssi: latest?.rssi ?? 0`. Firmware v1 tidak mengirim `battery_pct` sama sekali, jadi baterai akan tampil "0%". `Device.battery` dan `Device.rssi` harus boleh `null`, dan `liveDataContext` tidak boleh menimpa `null` dengan nilai lama secara diam-diam.

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template WhatsApp SiJagaKali (usulan)</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#efeae2;color:#111b21;padding:20px}
+  h1{font-size:18px;margin:0 0 4px}
+  .note{font-size:13px;color:#54656f;margin:0 0 16px;max-width:900px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+  .col h2{font-size:13px;margin:0 0 8px;color:#54656f}
+  .bubble{background:#fff;border-radius:0 10px 10px 10px;padding:8px 10px 6px;box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:14.2px;line-height:1.42;white-space:pre-wrap;word-wrap:break-word;max-width:360px;position:relative}
+  .bubble .t{display:block;text-align:right;font-size:11px;color:#667781;margin-top:2px}
+  .bubble code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f0f2f5;border-radius:4px;display:block;padding:6px 8px;margin:2px 0;white-space:pre}
+  details{margin-top:8px;max-width:360px}
+  summary{font-size:12px;color:#54656f;cursor:pointer;padding:6px 0}
+  details pre{font-size:12px;background:#fff;border-radius:8px;padding:10px;white-space:pre-wrap;margin:0}
+  .old{opacity:.9}
+  .tabs{display:flex;gap:6px;margin:0 0 14px}
+  .tabs button{border:1px solid #d1d7db;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .tabs button[aria-pressed=true]{background:#008069;color:#fff;border-color:#008069}
+</style>
+</head>
+<body>
+<h1>Template WhatsApp</h1>
+<p class="note">Angka dan nama di gelembung hanya contoh tampilan. Buka "Template mentah" untuk teks dengan placeholder yang sudah ada di sistem. Saran tindakan (isi daftar langkah) perlu dicek BPBD atau perangkat desa sebelum dipakai.</p>
+<div class="tabs" role="group" aria-label="Tampilan"><button id="t-mix" aria-pressed="true">Kombinasi</button><button id="t-new" aria-pressed="false">Usulan v1</button><button id="t-old" aria-pressed="false">Template sekarang</button></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const NEW={
+normal:`🟢 *NORMAL · Siaga 4*
+*{nama_pos} dalam batas aman*
+──────────────
+📍 {lokasi}, {wilayah}
+
+\`\`\`
+Tinggi air     {level_cm} cm
+Batas Waspada  {batas_waspada} cm
+\`\`\`
+Tinggi air masih di bawah batas Waspada. Laporan berikutnya sekitar {interval} menit lagi.
+
+🕐 {waktu} WIB
+Pantau langsung: {dashboard_url}
+_Pesan otomatis SiJagaKali_`,
+waspada:`🟡 *WASPADA · Siaga 3*
+*Air mulai naik, tetap pantau*
+──────────────
+📍 {nama_pos}, {lokasi}
+
+\`\`\`
+Tinggi air   {level_cm} cm
+Naik         {selisih} cm
+Batas Siaga  {batas_siaga} cm
+\`\`\`
+Belum perlu mengungsi. Simpan dokumen penting di tempat yang mudah dibawa, lalu ikuti kabar berikutnya di saluran ini.
+
+📞 Info petugas: {kontak_petugas}
+🕐 {waktu} WIB
+Pantau langsung: {dashboard_url}
+_Pesan otomatis SiJagaKali_`,
+siaga:`🟠 *SIAGA · Siaga 2*
+*Bersiap mengungsi*
+──────────────
+📍 {nama_pos}, {lokasi}
+
+\`\`\`
+Tinggi air   {level_cm} cm
+Naik         {selisih} cm
+Batas Awas   {batas_bahaya} cm
+\`\`\`
+*Siapkan sekarang*
+1. Tas berisi dokumen, obat, dan pakaian.
+2. Barang berharga dipindah ke tempat yang lebih tinggi.
+3. Anak, lansia, dan warga sakit siap dipindahkan lebih dulu.
+
+📞 *Kontak darurat*
+BPBD: {no_bpbd}
+Posko desa: {no_posko}
+
+🕐 {waktu} WIB
+Pantau langsung: {dashboard_url}
+_Pesan otomatis SiJagaKali_`,
+bahaya:`🔴 *BAHAYA · Siaga 1*
+*Segera mengungsi sekarang*
+──────────────
+📍 {nama_pos}, {lokasi}
+
+\`\`\`
+Tinggi air   {level_cm} cm
+Naik         {selisih} cm
+Batas Awas   {batas_bahaya} cm, terlewati
+\`\`\`
+*Lakukan sekarang*
+1. Warga bantaran sungai pindah ke tempat yang lebih tinggi.
+2. Matikan listrik rumah bila aman dilakukan.
+3. Ikuti arahan petugas dan posko desa.
+
+📞 *Kontak darurat*
+BPBD: {no_bpbd}
+Posko desa: {no_posko}
+
+🕐 {waktu} WIB
+Pantau langsung: {dashboard_url}
+_Pesan otomatis SiJagaKali_`};
+
+/* template sekarang (dipangkas dari waTemplatesConstants.ts, hanya untuk pembanding) */
+const OLD={
+normal:`━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | Laporan Muka Air*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : *{level_cm} cm* (~{level_m} m)
+  Ambang waspada : {batas_waspada} cm
+  Ambang siaga : {batas_siaga} cm
+
+🟢 *Status: NORMAL*
+Kondisi aman. Tidak ada ancaman banjir.
+
+🕐 Waktu pencatatan (WIB): {waktu}
+🔁 Update berikutnya: ±{interval} menit
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+waspada:`━━━━━━━━━━━━━━━━━━━━
+⚠️ *SiJagaKali | PERINGATAN DINI*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : *{level_cm} cm* (~{level_m} m)  ⬆️ naik {selisih} cm
+  Ambang waspada : {batas_waspada} cm ✅ Terlampaui
+  Ambang siaga : {batas_siaga} cm
+
+🟡 *Status: WASPADA*
+Air mulai meningkat. Harap pantau kondisi sekitar
+dan waspada terhadap kemungkinan banjir.
+
+🕐 Waktu (WIB): {waktu}
+📊 *Pantau live:* {dashboard_url}
+
+📞 Info lebih lanjut: {kontak_petugas}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+siaga:`🚨🚨🚨 *PERINGATAN BAHAYA* 🚨🚨🚨
+━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | SIAGA BANJIR*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : ⚠️ *{level_cm} cm* (~{level_m} m)
+  Ambang siaga : {batas_siaga} cm (🔴 TERLAMPAUI)
+
+🔴 *Status: SIAGA*
+Ketinggian air sudah melewati batas siaga.
+Warga di bantaran sungai harap segera
+bersiap untuk evakuasi.
+
+🕐 Waktu (WIB): {waktu}
+
+🆘 *Hubungi segera:*
+  BPBD : {no_bpbd}
+  Posko Desa : {no_posko}
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+bahaya:`🚨🚨🚨 *PERINGATAN BAHAYA* 🚨🚨🚨
+━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | BAHAYA BANJIR*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : ⚠️ *{level_cm} cm* (~{level_m} m)
+  Ambang bahaya : {batas_bahaya} cm (🔴 TERLAMPAUI)
+
+🔴 *Status: BAHAYA*
+Ketinggian air sudah melewati batas bahaya.
+Warga di bantaran sungai harap segera
+bersiap untuk evakuasi.
+
+🕐 Waktu (WIB): {waktu}
+
+🆘 *Hubungi segera:*
+  BPBD : {no_bpbd}
+  Posko Desa : {no_posko}
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`};
+
+const MIX={
+normal:`━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | Laporan Muka Air*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : *{level_cm} cm* (~{level_m} m)
+  Ambang waspada : {batas_waspada} cm
+  Ambang siaga : {batas_siaga} cm
+
+🟢 *Status: NORMAL*
+Kondisi aman. Tinggi air masih di bawah ambang waspada.
+
+🕐 Waktu pencatatan (WIB): {waktu}
+🔁 Update berikutnya: ±{interval} menit
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+waspada:`━━━━━━━━━━━━━━━━━━━━
+⚠️ *SiJagaKali | PERINGATAN DINI*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : *{level_cm} cm* (~{level_m} m)
+  Ambang waspada : {batas_waspada} cm ⚠️ Terlampaui {selisih} cm
+  Ambang siaga : {batas_siaga} cm
+
+🟡 *Status: WASPADA*
+Air mulai meningkat. Harap pantau kondisi sekitar dan waspada terhadap kemungkinan banjir.
+
+📋 *Yang perlu dilakukan:*
+1. Pantau kabar berikutnya dari SiJagaKali.
+2. Simpan dokumen penting di tempat yang mudah dibawa.
+
+🕐 Waktu (WIB): {waktu}
+📊 *Pantau live:* {dashboard_url}
+
+📞 Info lebih lanjut: {kontak_petugas}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+siaga:`🟠🟠🟠 *SIAGA BANJIR* 🟠🟠🟠
+━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | BERSIAP MENGUNGSI*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : ⚠️ *{level_cm} cm* (~{level_m} m)
+  Ambang siaga : {batas_siaga} cm (🟠 TERLAMPAUI)
+  Ambang bahaya : {batas_bahaya} cm
+
+🟠 *Status: SIAGA*
+Ketinggian air sudah melewati batas siaga. Warga di bantaran sungai harap *bersiap untuk mengungsi*.
+
+📋 *Siapkan sekarang:*
+1. Tas berisi dokumen penting, obat, dan pakaian.
+2. Pindahkan barang berharga ke tempat yang lebih tinggi.
+3. Dahulukan anak, lansia, dan warga yang sakit.
+
+🕐 Waktu (WIB): {waktu}
+
+🆘 *Hubungi segera:*
+  BPBD : {no_bpbd}
+  Posko Desa : {no_posko}
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`,
+bahaya:`🚨🚨🚨 *PERINGATAN BAHAYA* 🚨🚨🚨
+━━━━━━━━━━━━━━━━━━━━
+🌊 *SiJagaKali | SEGERA MENGUNGSI*
+📍 Pos Pantau: *{nama_pos}*
+🏘️ Wilayah: *{wilayah}*
+━━━━━━━━━━━━━━━━━━━━
+
+📏 *Tinggi Muka Air*
+  Saat ini : ⚠️ *{level_cm} cm* (~{level_m} m)
+  Ambang bahaya : {batas_bahaya} cm (🔴 TERLAMPAUI)
+
+🔴 *Status: BAHAYA*
+Ketinggian air sudah melewati batas bahaya. Warga di bantaran sungai harap *segera mengungsi* ke tempat yang lebih tinggi.
+
+📋 *Lakukan sekarang:*
+1. Bawa tas berisi dokumen, obat, dan pakaian.
+2. Matikan listrik rumah bila aman dilakukan.
+3. Ikuti arahan petugas dan posko desa.
+
+🕐 Waktu (WIB): {waktu}
+
+🆘 *Hubungi segera:*
+  BPBD : {no_bpbd}
+  Posko Desa : {no_posko}
+
+📊 *Pantau live:* {dashboard_url}
+━━━━━━━━━━━━━━━━━━━━
+_Pesan otomatis oleh SiJagaKali_`};
+
+/* nilai contoh untuk gelembung (bukan data asli) */
+const SAMPLE={normal:62,waspada:278,siaga:341,bahaya:520};
+const DIFF={normal:0,waspada:12,siaga:23,bahaya:34};
+function fill(t,k){return t
+  .replaceAll('{nama_pos}','Sungai Cileungsi').replaceAll('{lokasi}','Jembatan PT Wika').replaceAll('{wilayah}','Desa Bojong Kulur')
+  .replaceAll('{level_cm}',SAMPLE[k]).replaceAll('{level_m}',(SAMPLE[k]/100).toFixed(1)).replaceAll('{selisih}',Math.max(0,SAMPLE[k]-100))
+  .replaceAll('{batas_waspada}',100).replaceAll('{batas_siaga}',300).replaceAll('{batas_bahaya}',500)
+  .replaceAll('{interval}',60).replaceAll('{waktu}','26 Oktober 2026 16:04:38').replaceAll('{dashboard_url}','[link dashboard]')
+  .replaceAll('{kontak_petugas}','[nomor petugas]').replaceAll('{no_bpbd}','[nomor BPBD]').replaceAll('{no_posko}','[nomor posko]');}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+/* format WhatsApp: ```mono```, *tebal*, _miring_ */
+function wa(t){
+  let h=esc(t).replace(/```\n?([\s\S]*?)\n?```/g,(m,c)=>`<code>${c}</code>`);
+  return h.replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g,'$1<i>$2</i>');
+}
+const LBL={normal:'Normal',waspada:'Waspada',siaga:'Siaga',bahaya:'Bahaya'};
+function draw(src){
+  document.getElementById('grid').innerHTML=Object.keys(src).map(k=>`<div class="col"><h2>${LBL[k]}</h2>
+    <div class="bubble">${wa(fill(src[k],k))}<span class="t">16.04</span></div>
+    <details><summary>Template mentah</summary><pre>${esc(src[k])}</pre></details></div>`).join('');
+}
+const tabs={'t-mix':MIX,'t-new':NEW,'t-old':OLD};
+Object.keys(tabs).forEach(id=>document.getElementById(id).onclick=()=>{Object.keys(tabs).forEach(x=>document.getElementById(x).setAttribute('aria-pressed',x===id));draw(tabs[id]);});
+draw(MIX);
+</script>
+</body>
+</html>

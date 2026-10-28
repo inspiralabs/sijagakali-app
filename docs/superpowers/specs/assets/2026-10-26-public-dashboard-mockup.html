@@ -273,6 +273,24 @@
     .tstats b{font-size:18px}
     .tstats div{padding:10px 12px}
   }
+
+  /* Kondisi alat: info meta tentang alat, diletakkan bersama header (sejajar "Data terakhir"), bukan di kolom judul */
+  .devstrip{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+  .devstrip > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .devstrip > span + span{padding-left:12px;border-left:1px solid var(--line)}
+  .devstrip .dl{font-weight:600}
+  .devstrip b{color:var(--ink);font-weight:700}
+  .devstrip .bars{display:inline-flex;gap:2px;align-items:flex-end;height:12px}
+  .devstrip .bars i{width:4px;border-radius:1px;background:var(--t-normal)}
+  header .hdr-right{margin-left:12px}
+  @media (max-width:899px){ .devstrip .dl{display:none} }
+  @media (max-width:699px){
+    header{flex-wrap:wrap}
+    .devstrip{order:9;flex-basis:100%;margin:2px 0 0;justify-content:space-between;gap:8px;padding:8px 10px}
+    .devstrip > span + span{padding-left:8px}
+    .devstrip .dl{display:inline-flex}
+    header .hdr-right{margin-left:auto}
+  }
 </style>
 </head>
 <body>
@@ -290,6 +308,11 @@
 <div class="frame">
   <header>
     <div class="brand"><span class="logo">[LOGO]</span><div><b>SiJagaKali</b><small>Peringatan dini banjir, Desa Bojong Kulur</small></div></div>
+    <div class="devstrip" role="group" aria-label="Kondisi alat pantau">
+      <span title="Baterai alat pantau"><svg viewBox="0 0 22 12" width="22" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="17" height="10" rx="2"/><path d="M20 4.5v3"/><rect x="3" y="3" width="11" height="6" rx="1" fill="var(--normal)" stroke="none"/></svg><b>86%</b></span>
+      <span title="Kekuatan sinyal Wi-Fi, -67 dBm"><span class="bars" aria-hidden="true"><i style="height:25%"></i><i style="height:50%"></i><i style="height:75%"></i><i style="height:100%;background:var(--line)"></i></span><b>Sinyal baik</b></span>
+      <span title="Suhu sekitar alat pantau (sensor DHT22)"><svg viewBox="0 0 12 20" width="10" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 3a2 2 0 0 1 4 0v9a3.5 3.5 0 1 1-4 0z"/></svg><b>41°C</b></span>
+    </div>
     <div class="hdr-right">
       <div class="fresh" id="fresh">Data terakhir<br><strong>1 menit lalu</strong></div>
       <button class="icon-btn" id="mute" aria-label="Matikan sirine" title="Sirine aktif, klik untuk mute">
@@ -342,11 +365,11 @@
     <div class="card alert-card">
       <h3>Peringatan terbaru</h3>
       <div class="alerts">
-      <div class="ev"><span class="lv" style="background:var(--waspada)">S3</span><div><b>Naik ke Waspada</b><small>WhatsApp terkirim, 278 cm</small></div><time>10.57</time></div>
-      <div class="ev"><span class="lv" style="background:var(--normal)">S4</span><div><b>Kembali Normal</b><small>WhatsApp terkirim, 96 cm</small></div><time>10.57</time></div>
-      <div class="ev"><span class="lv" style="background:var(--siaga)">S2</span><div><b>Naik ke Siaga</b><small>WhatsApp terkirim, 312 cm</small></div><time>24 Okt</time></div>
-      <div class="ev"><span class="lv" style="background:var(--bahaya)">S1</span><div><b>Bahaya</b><small>WhatsApp terkirim, 520 cm</small></div><time>24 Okt</time></div>
-      <div class="ev"><span class="lv" style="background:var(--siaga)">S2</span><div><b>Naik ke Siaga</b><small>WhatsApp terkirim, 305 cm</small></div><time>24 Okt</time></div>
+      <div class="ev"><span class="lv" style="background:var(--waspada)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Waspada</b><small>Siaga 3 · WA terkirim, 278 cm</small></div><time>10.57</time></div>
+      <div class="ev"><span class="lv" style="background:var(--normal)" title="Turun"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg></span><div><b>Kembali Normal</b><small>Siaga 4 · WA terkirim, 96 cm</small></div><time>10.57</time></div>
+      <div class="ev"><span class="lv" style="background:var(--siaga)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Siaga</b><small>Siaga 2 · WA terkirim, 312 cm</small></div><time>24 Okt</time></div>
+      <div class="ev"><span class="lv" style="background:var(--bahaya)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Bahaya</b><small>Siaga 1 · WA terkirim, 520 cm</small></div><time>24 Okt</time></div>
+      <div class="ev"><span class="lv" style="background:var(--siaga)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Siaga</b><small>Siaga 2 · WA terkirim, 305 cm</small></div><time>24 Okt</time></div>
       </div>
     </div>
   </section>
