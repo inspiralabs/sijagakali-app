@@ -204,6 +204,8 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
                 const updated: Device = {
                   ...d,
                   waterLevel,
+                  waterSource: 'sensor' as const,
+                  waterLevelText: undefined,
                   status,
                   lastSeen: recordedAt,
                   rssi: typeof row.rssi === 'number' ? row.rssi : d.rssi,
@@ -217,6 +219,8 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
               return {
                 ...d,
                 waterLevel,
+                waterSource: 'sensor' as const,
+                waterLevelText: undefined,
                 status,
                 lastSeen: recordedAt,
                 rssi: typeof row.rssi === 'number' ? row.rssi : d.rssi,
@@ -326,7 +330,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const refreshDashboard = useCallback(async () => {
+  const refreshDashboard = useCallback(async (silent = false) => {
     if (authLoading) return;
     const supabase = getSupabase();
     if (!supabase) return;
@@ -342,10 +346,17 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       setSupabaseError(msg);
+      if (silent) return;
       toast.error('Gagal memuat ulang data', { description: msg });
       throw e;
     }
   }, [authLoading]);
+
+  // camera_readings (kamera AI) tidak lewat Realtime: muat ulang tiap menit.
+  useEffect(() => {
+    const t = setInterval(() => void refreshDashboard(true), 60_000);
+    return () => clearInterval(t);
+  }, [refreshDashboard]);
 
   const updateDeviceCctv = useCallback(
     async (deviceId: string, payload: DeviceCctvFormPayload) => {

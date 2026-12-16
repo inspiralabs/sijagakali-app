@@ -211,9 +211,12 @@ export function DeviceCard({
         <div className="absolute inset-0 flex items-center justify-center z-10">
           <div className="text-center">
             <span className="text-3xl font-extrabold text-foreground drop-shadow-lg">
-              {device.waterLevel}
+              {device.waterLevelText ?? device.waterLevel}
             </span>
-            <span className="ml-1 text-sm font-medium text-muted-foreground">cm</span>
+            {!device.waterLevelText && <span className="ml-1 text-sm font-medium text-muted-foreground">cm</span>}
+            {device.waterSource === 'kamera' && (
+              <p className="text-[10px] font-medium text-muted-foreground">dibaca kamera AI</p>
+            )}
           </div>
         </div>
         <div className="absolute bottom-0 left-0 right-0" style={{ height: `${levelPct}%` }}>

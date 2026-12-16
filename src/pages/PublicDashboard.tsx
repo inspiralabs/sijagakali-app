@@ -211,7 +211,7 @@ export default function PublicDashboard() {
               <WaterChart devices={devices} histories={histories} className="h-full" />
             </div>
             <div className="min-h-0 min-w-0 lg:min-h-[22rem]">
-              <AlertLog alerts={alerts.slice(0, 5)} className="h-full" />
+              <AlertLog alerts={alerts.slice(0, 30)} className="h-full" />
             </div>
           </div>
         </section>

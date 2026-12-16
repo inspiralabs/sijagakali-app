@@ -23,6 +23,10 @@ export interface Device {
   lat: number;
   lng: number;
   waterLevel: number;
+  /** 'kamera' = angka dibaca kamera AI (sensor mati / lebih lama). */
+  waterSource?: 'sensor' | 'kamera';
+  /** Teks siap tampil bila bukan angka biasa, mis. "di bawah 100 cm". */
+  waterLevelText?: string;
   maxCapacity: number;
   threshold: DeviceThreshold;
   battery: number;
@@ -54,6 +58,7 @@ export interface Device {
 export interface WaterReading {
   timestamp: string;
   waterLevel: number;
+  source?: 'kamera';
 }
 
 export interface AlertEvent {

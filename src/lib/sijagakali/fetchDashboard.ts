@@ -49,6 +49,24 @@ type SensorReadingLite = {
   cctv_captured_at: string | null;
 };
 
+type CameraReadingLite = {
+  device_id: string;
+  read_at: string;
+  kind: 'level' | 'above' | 'below';
+  level_cm: number | null;
+  water_status: string | null;
+};
+
+/** Papan ukur kamera node-001 terbaca 100..470 cm; di luar itu kamera hanya tahu "di bawah"/"di atas". */
+const CAM_BOARD_TOP_CM = 470;
+const CAM_BOARD_BOTTOM_CM = 100;
+
+function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
+  if (r.kind === 'above') return { level: CAM_BOARD_TOP_CM, text: `di atas ${CAM_BOARD_TOP_CM} cm` };
+  if (r.kind === 'below') return { level: 0, text: `di bawah ${CAM_BOARD_BOTTOM_CM} cm` };
+  return { level: Math.round(r.level_cm ?? 0) };
+}
+
 type NotificationLogRow = {
   id: string;
   device_id: string;
@@ -70,18 +88,20 @@ const STATUS_TITLES: Record<StatusLevel, string> = {
 
 function mapRowToDevice(
   c: DeviceConfigRow,
-  latest: SensorReadingLite | undefined
+  latest: SensorReadingLite | undefined,
+  cam?: CameraReadingLite
 ): Device {
   const threshold = {
     waspada: c.threshold_waspada_cm,
     siaga: c.threshold_siaga_cm,
     awas: c.threshold_bahaya_cm,
   };
-  const waterLevel = latest ? Math.round(latest.water_level_cm) : 0;
-  const status: StatusLevel =
-    latest && isStatusLevel(latest.water_status)
-      ? latest.water_status
-      : getStatusFromLevel(waterLevel, threshold);
+  // Kamera AI menggantikan sensor bila bacaannya lebih baru (sensor mati atau telat).
+  const useCam = !!cam && (!latest || Date.parse(cam.read_at) > Date.parse(latest.recorded_at));
+  const camLv = useCam ? cameraLevel(cam!) : null;
+  const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
+  const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
+  const status: StatusLevel = isStatusLevel(srcStatus) ? srcStatus : getStatusFromLevel(waterLevel, threshold);
   const fallbackCoords = NODE_COORDS[c.device_id] ?? { lat: -6.5, lng: 107.0 };
   const lat =
     c.latitude != null && Number.isFinite(c.latitude) ? Number(c.latitude) : fallbackCoords.lat;
@@ -110,13 +130,15 @@ function mapRowToDevice(
     lat,
     lng,
     waterLevel,
+    waterSource: useCam ? 'kamera' : 'sensor',
+    waterLevelText: camLv?.text,
     maxCapacity: Math.max(c.sensor_height_cm, threshold.awas + 50),
     threshold,
     battery: latest?.battery_pct ?? 0,
     rssi: latest?.rssi ?? 0,
     reportInterval: c.read_interval_sec,
     status,
-    lastSeen: latest?.recorded_at ?? '',
+    lastSeen: useCam ? cam!.read_at : latest?.recorded_at ?? '',
     heartbeatAt: c.last_seen_at,
     sensorError: c.last_error ?? null,
     cctvLocalIp: c.cctv_local_ip ?? undefined,
@@ -161,6 +183,21 @@ export async function fetchDashboardSnapshot(
     if (!latestByDevice.has(r.device_id)) latestByDevice.set(r.device_id, r);
   }
 
+  // Bacaan kamera AI (sijagakali-ai). Gagal dibaca (mis. izin belum ada) = abaikan, dashboard tetap jalan.
+  const { data: camRows } = await supabase
+    .from('camera_readings')
+    .select('device_id, read_at, kind, level_cm, water_status')
+    .eq('deployment_slug', deploymentSlug)
+    .eq('read_status', 'done')
+    .in('kind', ['level', 'above', 'below'])
+    .order('read_at', { ascending: false })
+    .limit(HISTORY_CAP * 3);
+  const cams = (camRows ?? []) as CameraReadingLite[];
+  const latestCamByDevice = new Map<string, CameraReadingLite>();
+  for (const r of cams) {
+    if (!latestCamByDevice.has(r.device_id)) latestCamByDevice.set(r.device_id, r);
+  }
+
   const histories: Record<string, WaterReading[]> = {};
   for (const c of (configs ?? []) as DeviceConfigRow[]) {
     histories[c.device_id] = [];
@@ -173,12 +210,20 @@ export async function fetchDashboardSnapshot(
       waterLevel: Math.round(r.water_level_cm),
     });
   }
+  // Grafik: titik kamera ikut masuk ("di bawah papan" tidak, angkanya tak diketahui).
+  for (const r of cams) {
+    const bucket = histories[r.device_id];
+    if (!bucket || r.kind === 'below') continue;
+    bucket.push({ timestamp: r.read_at, waterLevel: cameraLevel(r).level, source: 'kamera' });
+  }
   for (const id of Object.keys(histories)) {
-    histories[id].reverse();
+    histories[id] = histories[id]
+      .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+      .slice(-HISTORY_CAP);
   }
 
   const devices = ((configs ?? []) as DeviceConfigRow[]).map((c) =>
-    mapRowToDevice(c, latestByDevice.get(c.device_id))
+    mapRowToDevice(c, latestByDevice.get(c.device_id), latestCamByDevice.get(c.device_id))
   );
 
   return { devices, histories };
