@@ -18,7 +18,7 @@ export function AlertLog({ alerts, className }: AlertLogProps) {
       <div className="shrink-0 border-b border-border/60 px-4 py-3 sm:px-5">
         <h3 className="text-sm font-semibold text-foreground">Log peringatan terbaru</h3>
       </div>
-      <div className="max-h-[min(24rem,50vh)] min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 lg:max-h-none">
+      <div className="max-h-[min(24rem,50vh)] min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 lg:max-h-[28rem]">
         {alerts.map(alert => {
           const config = STATUS_CONFIG[alert.status];
           return (

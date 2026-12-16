@@ -348,8 +348,11 @@ function CctvTile({
             emphasis ? 'px-3.5 py-2 text-[11px] sm:px-4 sm:text-xs' : 'px-3 py-1.5 text-[10px]'
           }`}
         >
-          <span>{freshness.current ? 'Level air saat ini:' : 'Level air terakhir:'}</span>
-          <span className="font-bold text-foreground">{device.waterLevel} cm</span>
+          <span>
+            {freshness.current ? 'Level air saat ini' : 'Level air terakhir'}
+            {device.waterSource === 'kamera' ? ' (dibaca kamera AI)' : ''}:
+          </span>
+          <span className="font-bold text-foreground">{device.waterLevelText ?? `${device.waterLevel} cm`}</span>
         </div>
       </Card>
 
