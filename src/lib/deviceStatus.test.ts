@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isDeviceOnline, isDataCurrent, dataFreshness } from './deviceStatus';
+import type { StatusLevel } from './types';
+import { formatTimeWIB } from './utils';
 
 const NOW = Date.parse('2026-10-04T10:00:00Z');
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -54,5 +56,33 @@ describe('dataFreshness', () => {
     expect(stale).toMatchObject({ current: false });
     expect(stale.label).toMatch(/^Data belum diperbarui sejak/);
     expect(dataFreshness({ ...base, lastSeen: '' }, NOW)).toEqual({ current: false, label: 'Belum ada data dari sensor' });
+  });
+});
+
+describe('camera source', () => {
+  const cam = (min: number, status: StatusLevel = 'normal') =>
+    ({ lastSeen: ago(min), reportInterval: 60, heartbeatAt: ago(200), sensorError: 'sensor_no_reply x100568',
+       waterSource: 'kamera' as const, status });
+
+  it('camera data stays current while the sensor reports an error', () => {
+    expect(isDataCurrent(cam(4), NOW)).toBe(true);
+  });
+  it('limits per status: normal 65, waspada 15, siaga/bahaya 10 minutes', () => {
+    expect(isDataCurrent(cam(64, 'normal'), NOW)).toBe(true);
+    expect(isDataCurrent(cam(66, 'normal'), NOW)).toBe(false);
+    expect(isDataCurrent(cam(14, 'waspada'), NOW)).toBe(true);
+    expect(isDataCurrent(cam(16, 'waspada'), NOW)).toBe(false);
+    expect(isDataCurrent(cam(9, 'siaga'), NOW)).toBe(true);
+    expect(isDataCurrent(cam(12, 'siaga'), NOW)).toBe(false);
+    expect(isDataCurrent(cam(12, 'bahaya'), NOW)).toBe(false);
+  });
+  it('labels camera data with the reading time', () => {
+    expect(dataFreshness(cam(4), NOW)).toEqual({ current: true, label: `Dibaca kamera AI pukul ${formatTimeWIB(ago(4))} WIB` });
+  });
+  it('stale when the camera reading is older than its schedule', () => {
+    expect(dataFreshness(cam(70), NOW).label).toMatch(/^Data belum diperbarui sejak/);
+  });
+  it('no camera time yet', () => {
+    expect(dataFreshness({ ...cam(4), lastSeen: '' }, NOW).current).toBe(false);
   });
 });
