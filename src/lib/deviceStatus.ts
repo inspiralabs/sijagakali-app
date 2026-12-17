@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Device } from './types';
+import type { Device, StatusLevel } from './types';
 import { formatTimeWIB, formatWIB } from './utils';
 
 const MIN_STALE_MS = 10 * 60_000;
@@ -24,7 +24,21 @@ export function isDeviceOnline(
   return now - Date.parse(device.heartbeatAt) <= HEARTBEAT_STALE_MS;
 }
 
-type FreshnessInput = Pick<Device, 'lastSeen' | 'reportInterval' | 'heartbeatAt' | 'sensorError'>;
+/** Umur maksimum bacaan kamera AI per status; sama dengan jadwal baca kamera (normal tiap jam, lebih sering saat naik). */
+export const CAMERA_MAX_AGE_MS: Record<StatusLevel, number> = {
+  normal: 65 * 60_000,
+  waspada: 15 * 60_000,
+  siaga: 10 * 60_000,
+  bahaya: 10 * 60_000,
+};
+
+// waterSource/status opsional: pemanggil yang hanya punya data sensor tetap dinilai dengan aturan sensor.
+type FreshnessInput = Pick<Device, 'lastSeen' | 'reportInterval' | 'heartbeatAt' | 'sensorError'> &
+  Partial<Pick<Device, 'waterSource' | 'status'>>;
+
+function isCameraSource(device: FreshnessInput): device is FreshnessInput & { status: StatusLevel } {
+  return device.waterSource === 'kamera' && device.status !== undefined;
+}
 
 /**
  * Apakah angka di dashboard masih menggambarkan kondisi sekarang. Firmware ≥ v1.2.0 hanya mengirim
@@ -32,6 +46,11 @@ type FreshnessInput = Pick<Device, 'lastSeen' | 'reportInterval' | 'heartbeatAt'
  * heartbeat membuktikan perangkat hidup, last_error kosong membuktikan sensor terbaca.
  */
 export function isDataCurrent(device: FreshnessInput, now = Date.now()): boolean {
+  // Angka dari kamera AI tidak bergantung pada sensor/heartbeat: cukup dinilai dari jadwal bacanya.
+  if (isCameraSource(device)) {
+    const last = Date.parse(device.lastSeen);
+    return Number.isFinite(last) && now - last <= CAMERA_MAX_AGE_MS[device.status];
+  }
   if (!dataWithinInterval(device, now)) return false;
   // "... -> blind_zone": sensor gagal saat air dekat sensor, firmware tetap mengirim level tertinggi.
   if (device.sensorError && !device.sensorError.endsWith('-> blind_zone')) return false;
@@ -44,6 +63,9 @@ export function dataFreshness(device: FreshnessInput, now = Date.now()): { curre
   if (!Number.isFinite(at)) return { current: false, label: 'Belum ada data dari sensor' };
   if (!isDataCurrent(device, now)) {
     return { current: false, label: `Data belum diperbarui sejak ${formatWIB(device.lastSeen)} WIB` };
+  }
+  if (isCameraSource(device)) {
+    return { current: true, label: `Dibaca kamera AI pukul ${formatTimeWIB(device.lastSeen)} WIB` };
   }
   return {
     current: true,
