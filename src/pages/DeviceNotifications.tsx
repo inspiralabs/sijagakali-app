@@ -205,15 +205,15 @@ export default function DeviceNotifications() {
     const sd = Number(surgeDelta);
     const sw = Number(surgeWin);
     if (![cw, cs, cb, sw].every((n) => Number.isFinite(n) && Number.isInteger(n) && n >= 0)) {
-      toast.error('Cooldown (menit) dan jendela harus angka tidak negatif');
+      toast.error('Isian menit harus angka tidak negatif');
       return;
     }
     if (!Number.isFinite(sd) || sd < 0) {
-      toast.error('Lonjakan (cm) harus angka tidak negatif');
+      toast.error('Isian "naik berapa cm" harus angka tidak negatif');
       return;
     }
     if (sw < 1) {
-      toast.error('Jendela lonjakan minimal 1 menit');
+      toast.error('Isian "dalam berapa menit" minimal 1 menit');
       return;
     }
     setPolicySaving(true);
@@ -422,8 +422,10 @@ export default function DeviceNotifications() {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground">Kebijakan kirim otomatis (WhatsApp)</h3>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Cooldown: jeda minimum (menit) sebelum kirim ulang saat status sama, misalnya 5 = tiap 5 menit, 60 = tiap 1 jam.
-                Lonjakan: delta cm dalam jendela waktu. Digest: jam (WIB) untuk laporan ringkas saat status normal.
+                Ulangi pesan: selama status tidak berubah, pesan yang sama dikirim lagi tiap sekian menit (5 = tiap 5 menit,
+                60 = tiap 1 jam). Status yang berubah selalu langsung dikirim. Air naik cepat: kirim peringatan kalau air naik
+                sekian cm dalam sekian menit, walaupun status belum berubah. Laporan rutin: jam berapa saja laporan dikirim saat
+                status Normal.
               </p>
             </div>
           </div>
@@ -434,30 +436,30 @@ export default function DeviceNotifications() {
               <>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown waspada (menit)</label>
+                    <label className="block text-xs font-medium text-muted-foreground">Ulangi pesan Waspada tiap (menit)</label>
                     <Input value={coolW} onChange={(e) => setCoolW(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown siaga (menit)</label>
+                    <label className="block text-xs font-medium text-muted-foreground">Ulangi pesan Siaga tiap (menit)</label>
                     <Input value={coolS} onChange={(e) => setCoolS(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown bahaya (menit)</label>
+                    <label className="block text-xs font-medium text-muted-foreground">Ulangi pesan Bahaya tiap (menit)</label>
                     <Input value={coolB} onChange={(e) => setCoolB(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Lonjakan air (cm) dalam jendela</label>
+                    <label className="block text-xs font-medium text-muted-foreground">Air naik cepat: naik berapa cm</label>
                     <Input value={surgeDelta} onChange={(e) => setSurgeDelta(e.target.value)} type="number" min={0} step="0.1" className="font-mono text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Jendela lonjakan (menit)</label>
+                    <label className="block text-xs font-medium text-muted-foreground">Air naik cepat: dalam berapa menit</label>
                     <Input value={surgeWin} onChange={(e) => setSurgeWin(e.target.value)} type="number" min={1} className="font-mono text-sm" />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-muted-foreground">Jam digest (WIB), pisahkan koma</label>
+                  <label className="block text-xs font-medium text-muted-foreground">Jam laporan rutin saat Normal (WIB), pisahkan dengan koma</label>
                   <Input value={digestStr} onChange={(e) => setDigestStr(e.target.value)} placeholder="8, 12, 17, 21" className="font-mono text-sm" />
                 </div>
                 <Button type="button" onClick={() => void handlePolicySave()} disabled={policySaving || !isSupabaseConfigured()} className="gap-2">
