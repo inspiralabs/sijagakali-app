@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/AppLayout';
 import { Card } from '@/components/ui/card';
@@ -7,11 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useAuth } from '@/lib/authContext';
 import { useLiveData } from '@/lib/liveDataContext';
 import { getSupabase } from '@/lib/supabase';
 import { getDefaultDeploymentSlug } from '@/lib/sijagakaliEnv';
-import { fetchRecordings, getClipUrl } from '@/lib/recording/api';
+import { deleteRecordings, downloadRecordingsZip, fetchRecordings, getClipUrl } from '@/lib/recording/api';
 import { getSignedUrl } from '@/lib/sijagakali/signedUrlCache';
 import type { Recording } from '@/lib/recording/types';
 import { formatTimeWIB } from '@/lib/utils';
@@ -73,6 +78,9 @@ export default function Recordings() {
   const [playing, setPlaying] = useState<{ id: string; url: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ url: string; title: string } | null>(null);
+  // Pilih, hapus, unduh ZIP (Boss 18 Des): hanya klip yang sudah selesai diunggah.
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [confirm, setConfirm] = useState<string[] | null>(null);
 
   const device = devices.find((d) => d.id === selectedId) ?? devices[0];
   const deviceId = device?.id;
@@ -95,6 +103,7 @@ export default function Recordings() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setPicked(new Set());
     fetchRecordings(supabase, slug, deviceId, day)
       .then((r) => !cancelled && setRows(r))
       .catch((e) => !cancelled && (setRows([]), setError(errMsg(e))))
@@ -127,6 +136,52 @@ export default function Recordings() {
       try {
         const { url } = await getClipUrl(accessToken, id, true);
         window.location.href = url;
+      } catch (e) {
+        toast.error(errMsg(e));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [accessToken],
+  );
+
+  const done = rows.filter((r) => r.status === 'uploaded');
+  const pickedIds = done.filter((r) => picked.has(r.id)).map((r) => r.id);
+  const sizeOf = (ids: string[]) => rows.reduce((sum, r) => sum + (ids.includes(r.id) ? r.bytes ?? 0 : 0), 0);
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const allPicked = done.length > 0 && pickedIds.length === done.length;
+
+  const remove = useCallback(
+    async (ids: string[]) => {
+      if (!accessToken) return;
+      setBusy('hapus');
+      try {
+        const res = await deleteRecordings(accessToken, ids);
+        if (res.deleted.length) toast.success(`${res.deleted.length} rekaman dihapus`);
+        if (res.skipped.length) toast.error(`${res.skipped.length} dilewati (masih direkam atau diunggah)`);
+        if (res.failed.length) toast.error(`${res.failed.length} gagal dihapus: ${res.failed[0].error}`);
+        setReloadKey((k) => k + 1);
+      } catch (e) {
+        toast.error(errMsg(e));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [accessToken],
+  );
+
+  const zip = useCallback(
+    async (ids: string[]) => {
+      if (!accessToken) return;
+      setBusy('zip');
+      try {
+        await downloadRecordingsZip(accessToken, ids);
       } catch (e) {
         toast.error(errMsg(e));
       } finally {
@@ -179,6 +234,17 @@ export default function Recordings() {
         ) : rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">Belum ada rekaman pada tanggal ini.</p>
         ) : (
+          <>
+          {done.length > 0 && (
+            <label className="flex items-center gap-3 border-b border-border px-4 py-2 text-sm text-muted-foreground">
+              <Checkbox
+                aria-label={`Pilih semua (${done.length})`}
+                checked={allPicked ? true : pickedIds.length ? 'indeterminate' : false}
+                onCheckedChange={() => setPicked(allPicked ? new Set() : new Set(done.map((r) => r.id)))}
+              />
+              Pilih semua ({done.length})
+            </label>
+          )}
           <ul>
             {groupRows(rows).map((g) => {
               const r = g[0];
@@ -189,6 +255,17 @@ export default function Recordings() {
               return (
                 <li key={r.id} className="border-b border-border px-4 py-3 last:border-0">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {r.status === 'uploaded' ? (
+                      <Checkbox
+                        aria-label={`Pilih rekaman ${time} ${t.label}`}
+                        checked={picked.has(r.id)}
+                        onCheckedChange={() => toggle(r.id)}
+                      />
+                    ) : inProgress ? (
+                      <Checkbox aria-label={`Rekaman ${time} belum bisa dipilih`} disabled />
+                    ) : (
+                      <span className="w-4" />
+                    )}
                     <span className="font-mono text-sm text-foreground">{time}</span>
                     <span className={`inline-flex min-w-[5rem] items-center gap-1.5 text-sm ${t.text}`}>
                       {!mixed && (
@@ -243,6 +320,15 @@ export default function Recordings() {
                             {busy === `dl:${r.id}` && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
                             Unduh
                           </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Hapus rekaman ${time} ${t.label}`}
+                            disabled={busy === 'hapus'}
+                            onClick={() => setConfirm([r.id])}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
                       </>
                     ) : inProgress ? (
@@ -263,8 +349,44 @@ export default function Recordings() {
               );
             })}
           </ul>
+          {pickedIds.length > 0 && (
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-3">
+              <span className="text-sm font-medium text-foreground">{`${pickedIds.length} dipilih · ${formatSize(sizeOf(pickedIds))}`}</span>
+              <div className="ml-auto flex gap-2">
+                <Button variant="outline" size="sm" disabled={!!busy} onClick={() => zip(pickedIds)}>
+                  {busy === 'zip' && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                  {busy === 'zip' ? 'Menyiapkan ZIP…' : `Unduh ZIP (${pickedIds.length})`}
+                </Button>
+                <Button variant="destructive" size="sm" disabled={!!busy} onClick={() => setConfirm(pickedIds)}>
+                  {busy === 'hapus' && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                  {`Hapus (${pickedIds.length})`}
+                </Button>
+              </div>
+            </div>
+          )}
+          </>
         )}
       </Card>
+
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus rekaman?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm && `Hapus ${confirm.length} rekaman (${formatSize(sizeOf(confirm))})? Tidak bisa dibatalkan.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => confirm && void remove(confirm)}
+            >
+              Ya, hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={!!photo} onOpenChange={(o) => !o && setPhoto(null)}>
         <DialogContent className="flex max-h-[96vh] w-[min(96vw,1280px)] max-w-[96vw] flex-col gap-0 overflow-hidden border-0 p-0 sm:rounded-xl">
