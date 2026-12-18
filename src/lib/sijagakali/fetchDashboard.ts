@@ -61,6 +61,15 @@ type CameraReadingLite = {
 const CAM_BOARD_TOP_CM = 470;
 const CAM_BOARD_BOTTOM_CM = 100;
 
+/** Kamera jadi wasit (Boss, 18 Des 2026): bacaan kamera yang terbaca dan masih segar dipakai walau sensor lebih baru.
+ *  Kamera membaca tiap 5 menit; 15 menit memberi ruang dua bacaan terlewat sebelum angka sensor tampil lagi. */
+export const CAMERA_LEAD_MS = 15 * 60_000;
+
+export function cameraLeads(readAt: string | undefined, now = Date.now()): boolean {
+  const t = readAt ? Date.parse(readAt) : NaN;
+  return Number.isFinite(t) && now - t <= CAMERA_LEAD_MS;
+}
+
 function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
   if (r.kind === 'above') return { level: CAM_BOARD_TOP_CM, text: `di atas ${CAM_BOARD_TOP_CM} cm` };
   if (r.kind === 'below') return { level: 0, text: `di bawah ${CAM_BOARD_BOTTOM_CM} cm` };
@@ -96,8 +105,8 @@ function mapRowToDevice(
     siaga: c.threshold_siaga_cm,
     awas: c.threshold_bahaya_cm,
   };
-  // Kamera AI menggantikan sensor bila bacaannya lebih baru (sensor mati atau telat).
-  const useCam = !!cam && (!latest || Date.parse(cam.read_at) > Date.parse(latest.recorded_at));
+  // Kamera jadi wasit: bacaan kamera yang masih segar dipakai; sensor hanya bila kamera lama tidak terbaca atau sensor lebih baru.
+  const useCam = !!cam && (cameraLeads(cam.read_at) || !latest || Date.parse(cam.read_at) > Date.parse(latest.recorded_at));
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
