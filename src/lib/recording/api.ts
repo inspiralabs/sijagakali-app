@@ -136,6 +136,32 @@ export const getClipUrl = (token: string, id: string, download: boolean) =>
     `/api/cctv/recordings/${encodeURIComponent(id)}/url${download ? '?download=1' : ''}`,
   );
 
+export type DeleteResult = { deleted: string[]; skipped: string[]; failed: { id: string; error: string }[] };
+
+/** Hapus permanen: video, fotonya, dan barisnya. Yang masih direkam/diunggah dilewati server. */
+export const deleteRecordings = (token: string, ids: string[]) =>
+  call<DeleteResult>(token, '/api/cctv/recordings/delete', { method: 'POST', body: { ids } });
+
+/** Satu file ZIP dari server berisi rekaman terpilih, disimpan dengan nama dari server. */
+export async function downloadRecordingsZip(token: string, ids: string[]): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/cctv/recordings/zip`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ids }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Permintaan gagal (${res.status})`);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'rekaman-sijagakali.zip';
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export const overrideQuota = (token: string, slug: string) =>
   call<{ ok: boolean; override_at: string }>(token, '/api/site-quota/override', {
     method: 'POST',

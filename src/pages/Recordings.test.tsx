@@ -5,8 +5,11 @@ import type { Recording } from '@/lib/recording/types';
 const mocks = vi.hoisted(() => ({
   fetchRecordings: vi.fn(),
   getClipUrl: vi.fn(),
+  deleteRecordings: vi.fn(),
+  downloadRecordingsZip: vi.fn(),
   getSignedUrl: vi.fn(),
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
   supabase: { current: {} as object | null },
   live: { devices: [{ id: 'dev1', name: 'Kali Bojong', deploymentSlug: 'bojong' }] as object[], devicesLoaded: true },
 }));
@@ -14,6 +17,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/recording/api', () => ({
   fetchRecordings: mocks.fetchRecordings,
   getClipUrl: mocks.getClipUrl,
+  deleteRecordings: mocks.deleteRecordings,
+  downloadRecordingsZip: mocks.downloadRecordingsZip,
 }));
 vi.mock('@/lib/sijagakali/signedUrlCache', () => ({ getSignedUrl: mocks.getSignedUrl }));
 vi.mock('@/lib/supabase', () => ({ getSupabase: () => mocks.supabase.current }));
@@ -22,7 +27,7 @@ vi.mock('@/lib/liveDataContext', () => ({
   useLiveData: () => mocks.live,
 }));
 vi.mock('@/components/AppLayout', () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
+vi.mock('sonner', () => ({ toast: { error: mocks.toastError, success: mocks.toastSuccess } }));
 
 import Recordings, { failureLabel, formatDuration, formatSize, groupRows } from './Recordings';
 
@@ -200,5 +205,72 @@ describe('Recordings page', () => {
     render(<Recordings />);
     expect(await screen.findByText('Gagal memuat rekaman.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeInTheDocument();
+  });
+});
+
+describe('pilih, hapus, unduh ZIP (Boss 18 Des)', () => {
+  const day = () => [
+    rec({ id: 'a', trigger: 'bahaya', startedAt: '2026-12-18T15:40:00Z', endedAt: '2026-12-18T15:42:00Z', bytes: 7_000_000 }),
+    rec({ id: 'b', trigger: 'waspada', startedAt: '2026-12-18T15:44:00Z', endedAt: '2026-12-18T15:46:00Z', bytes: 7_000_000 }),
+    rec({ id: 'c', trigger: 'waspada', status: 'recording', startedAt: '2026-12-18T15:50:00Z', endedAt: null, bytes: null }),
+  ];
+  beforeEach(() => {
+    mocks.fetchRecordings.mockReset().mockResolvedValue(day());
+    mocks.deleteRecordings.mockReset().mockResolvedValue({ deleted: ['a', 'b'], skipped: [], failed: [] });
+    mocks.downloadRecordingsZip.mockReset().mockResolvedValue(undefined);
+    mocks.toastSuccess.mockReset();
+    mocks.toastError.mockReset();
+    mocks.supabase.current = {};
+    mocks.live.devices = [{ id: 'dev1', name: 'Kali Bojong', deploymentSlug: 'bojong' }];
+    mocks.live.devicesLoaded = true;
+  });
+  afterEach(cleanup);
+  const pick = async (name: RegExp) => fireEvent.click(await screen.findByRole('checkbox', { name }));
+
+  it('selecting two clips shows the count and total size', async () => {
+    render(<Recordings />);
+    await pick(/Pilih rekaman 22\.40/);
+    await pick(/Pilih rekaman 22\.44/);
+    expect(screen.getByText('2 dipilih · 14,0 MB')).toBeInTheDocument();
+  });
+
+  it('a clip still recording cannot be selected', async () => {
+    render(<Recordings />);
+    expect(await screen.findByRole('checkbox', { name: /22\.50 belum bisa dipilih/ })).toBeDisabled();
+  });
+
+  it('Pilih semua selects only finished clips', async () => {
+    render(<Recordings />);
+    await pick(/^Pilih semua/);
+    expect(screen.getByText('2 dipilih · 14,0 MB')).toBeInTheDocument();
+  });
+
+  it('Hapus asks first, then deletes the selected ids and reloads', async () => {
+    render(<Recordings />);
+    await pick(/Pilih rekaman 22\.40/);
+    await pick(/Pilih rekaman 22\.44/);
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus (2)' }));
+    expect(await screen.findByText('Hapus 2 rekaman (14,0 MB)? Tidak bisa dibatalkan.')).toBeInTheDocument();
+    expect(mocks.deleteRecordings).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, hapus' }));
+    await waitFor(() => expect(mocks.deleteRecordings).toHaveBeenCalledWith('tok', ['a', 'b']));
+    await waitFor(() => expect(mocks.fetchRecordings).toHaveBeenCalledTimes(2));
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('2 rekaman dihapus');
+  });
+
+  it('the trash button deletes just that clip after confirming', async () => {
+    mocks.deleteRecordings.mockResolvedValue({ deleted: ['a'], skipped: [], failed: [] });
+    render(<Recordings />);
+    fireEvent.click(await screen.findByRole('button', { name: /Hapus rekaman 22\.40/ }));
+    expect(await screen.findByText('Hapus 1 rekaman (7,0 MB)? Tidak bisa dibatalkan.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, hapus' }));
+    await waitFor(() => expect(mocks.deleteRecordings).toHaveBeenCalledWith('tok', ['a']));
+  });
+
+  it('Unduh ZIP sends the selected ids', async () => {
+    render(<Recordings />);
+    await pick(/Pilih rekaman 22\.40/);
+    fireEvent.click(screen.getByRole('button', { name: 'Unduh ZIP (1)' }));
+    await waitFor(() => expect(mocks.downloadRecordingsZip).toHaveBeenCalledWith('tok', ['a']));
   });
 });
