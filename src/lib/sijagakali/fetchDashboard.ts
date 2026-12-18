@@ -61,13 +61,41 @@ type CameraReadingLite = {
 const CAM_BOARD_TOP_CM = 470;
 const CAM_BOARD_BOTTOM_CM = 100;
 
-/** Kamera jadi wasit (Boss, 18 Des 2026): bacaan kamera yang terbaca dan masih segar dipakai walau sensor lebih baru.
- *  Kamera membaca tiap 5 menit; 15 menit memberi ruang dua bacaan terlewat sebelum angka sensor tampil lagi. */
+/** Kamera jadi wasit (Boss, 18 Des 2026), aturannya sama dengan data-processing/src/referee.ts. Bacaan kamera yang
+ *  terbaca memimpin selama masih dalam jadwal bacanya: saat banjir kamera membaca tiap 5 menit (15 menit = dua bacaan
+ *  terlewat), saat Normal tiap jam. */
 export const CAMERA_LEAD_MS = 15 * 60_000;
+export const CAMERA_LEAD_NORMAL_MS = 70 * 60_000;
+/** Status kamera yang masih diingat saat sensor jadi cadangan. */
+export const CAMERA_MEMORY_MS = 2 * 60 * 60_000;
 
-export function cameraLeads(readAt: string | undefined, now = Date.now()): boolean {
-  const t = readAt ? Date.parse(readAt) : NaN;
-  return Number.isFinite(t) && now - t <= CAMERA_LEAD_MS;
+type CamLead = Pick<CameraReadingLite, 'read_at' | 'water_status'>;
+const RANK: Record<StatusLevel, number> = { normal: 0, waspada: 1, siaga: 2, bahaya: 3 };
+
+export function cameraLeads(cam: CamLead | undefined, now = Date.now()): boolean {
+  const t = cam ? Date.parse(cam.read_at) : NaN;
+  return Number.isFinite(t) && now - t <= (cam?.water_status === 'normal' ? CAMERA_LEAD_NORMAL_MS : CAMERA_LEAD_MS);
+}
+
+/** Angka sensor dipakai (kartu, grafik) hanya bila wasit memakainya: kamera tidak memimpin, dan selama status kamera
+ *  2 jam terakhir banjir, sensor hanya bila menaikkan status. Sensor yang macet di jarak buta (18 Des: 535 cm terus,
+ *  jarak 64,7 cm) tidak menimpa bacaan kamera. cam: bacaan kamera terbaca terbaru pada atau sebelum bacaan sensor. */
+export function sensorSpeaks(sensor: Pick<SensorReadingLite, 'recorded_at' | 'water_status'>, cam: CamLead | undefined): boolean {
+  if (!cam) return true;
+  const t = Date.parse(sensor.recorded_at);
+  if (cameraLeads(cam, t)) return false;
+  const camRank = isStatusLevel(cam.water_status) ? RANK[cam.water_status] : 0;
+  if (camRank === 0 || t - Date.parse(cam.read_at) > CAMERA_MEMORY_MS) return true;
+  return isStatusLevel(sensor.water_status) && RANK[sensor.water_status] > camRank;
+}
+
+/** Titik sensor di grafik: aturan wasit, kecuali saat kamera membaca "di bawah papan" (tanpa angka): garis sensor di
+ *  bawah papan tetap tampil sebagai tren Normal. */
+export function chartShowsSensor(
+  sensor: Pick<SensorReadingLite, 'recorded_at' | 'water_status' | 'water_level_cm'>,
+  cam: (CamLead & Pick<CameraReadingLite, 'kind'>) | undefined
+): boolean {
+  return sensorSpeaks(sensor, cam) || (cam?.kind === 'below' && sensor.water_level_cm <= CAM_BOARD_BOTTOM_CM);
 }
 
 function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
@@ -105,8 +133,8 @@ function mapRowToDevice(
     siaga: c.threshold_siaga_cm,
     awas: c.threshold_bahaya_cm,
   };
-  // Kamera jadi wasit: bacaan kamera yang masih segar dipakai; sensor hanya bila kamera lama tidak terbaca atau sensor lebih baru.
-  const useCam = !!cam && (cameraLeads(cam.read_at) || !latest || Date.parse(cam.read_at) > Date.parse(latest.recorded_at));
+  // Kamera jadi wasit: angka sensor hanya bila wasit memakainya (kamera lebih baru = kamera memimpin).
+  const useCam = !!cam && (!latest || !sensorSpeaks(latest, cam));
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
@@ -202,9 +230,11 @@ export async function fetchDashboardSnapshot(
     .order('read_at', { ascending: false })
     .limit(HISTORY_CAP * 3);
   const cams = (camRows ?? []) as CameraReadingLite[];
-  const latestCamByDevice = new Map<string, CameraReadingLite>();
+  const camsByDevice = new Map<string, CameraReadingLite[]>(); // terbaru dulu
   for (const r of cams) {
-    if (!latestCamByDevice.has(r.device_id)) latestCamByDevice.set(r.device_id, r);
+    const arr = camsByDevice.get(r.device_id);
+    if (arr) arr.push(r);
+    else camsByDevice.set(r.device_id, [r]);
   }
 
   const histories: Record<string, WaterReading[]> = {};
@@ -214,6 +244,9 @@ export async function fetchDashboardSnapshot(
   for (const r of list) {
     const bucket = histories[r.device_id];
     if (!bucket || bucket.length >= HISTORY_CAP) continue;
+    // Grafik ikut wasit yang sama dengan kartu dan WA: tidak ada gerigi kamera-sensor, sensor macet tidak digambar.
+    const t = Date.parse(r.recorded_at);
+    if (!chartShowsSensor(r, camsByDevice.get(r.device_id)?.find((c) => Date.parse(c.read_at) <= t))) continue;
     bucket.push({
       timestamp: r.recorded_at,
       waterLevel: Math.round(r.water_level_cm),
@@ -232,7 +265,7 @@ export async function fetchDashboardSnapshot(
   }
 
   const devices = ((configs ?? []) as DeviceConfigRow[]).map((c) =>
-    mapRowToDevice(c, latestByDevice.get(c.device_id), latestCamByDevice.get(c.device_id))
+    mapRowToDevice(c, latestByDevice.get(c.device_id), camsByDevice.get(c.device_id)?.[0])
   );
 
   return { devices, histories };
