@@ -156,9 +156,10 @@ export default function DeviceNotifications() {
           notify_surge_window_min: number;
           notify_digest_hours_local: number[];
         };
-        setCoolW(String(row.notify_cooldown_waspada_sec));
-        setCoolS(String(row.notify_cooldown_siaga_sec));
-        setCoolB(String(row.notify_cooldown_bahaya_sec));
+        // Isian dalam menit (Boss 18 Des: detik membingungkan); database dan API tetap detik.
+        setCoolW(String(row.notify_cooldown_waspada_sec / 60));
+        setCoolS(String(row.notify_cooldown_siaga_sec / 60));
+        setCoolB(String(row.notify_cooldown_bahaya_sec / 60));
         setSurgeDelta(String(row.notify_surge_delta_cm));
         setSurgeWin(String(row.notify_surge_window_min));
         const dh = Array.isArray(row.notify_digest_hours_local) ? row.notify_digest_hours_local : [];
@@ -200,13 +201,11 @@ export default function DeviceNotifications() {
       toast.error(parsed.error);
       return;
     }
-    const cw = Number(coolW);
-    const cs = Number(coolS);
-    const cb = Number(coolB);
+    const [cw, cs, cb] = [coolW, coolS, coolB].map((m) => Math.round(Number(m) * 60)); // menit -> detik
     const sd = Number(surgeDelta);
     const sw = Number(surgeWin);
     if (![cw, cs, cb, sw].every((n) => Number.isFinite(n) && Number.isInteger(n) && n >= 0)) {
-      toast.error('Cooldown dan jendela harus bilangan bulat tidak negatif');
+      toast.error('Cooldown (menit) dan jendela harus angka tidak negatif');
       return;
     }
     if (!Number.isFinite(sd) || sd < 0) {
@@ -423,8 +422,8 @@ export default function DeviceNotifications() {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground">Kebijakan kirim otomatis (WhatsApp)</h3>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Cooldown: jeda minimum sebelum kirim ulang saat status sama. Lonjakan: delta cm dalam jendela waktu. Digest: jam (WIB)
-                untuk laporan ringkas saat status normal.
+                Cooldown: jeda minimum (menit) sebelum kirim ulang saat status sama, misalnya 5 = tiap 5 menit, 60 = tiap 1 jam.
+                Lonjakan: delta cm dalam jendela waktu. Digest: jam (WIB) untuk laporan ringkas saat status normal.
               </p>
             </div>
           </div>
@@ -435,16 +434,16 @@ export default function DeviceNotifications() {
               <>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown waspada (detik)</label>
-                    <Input value={coolW} onChange={(e) => setCoolW(e.target.value)} type="number" min={0} className="font-mono text-sm" />
+                    <label className="block text-xs font-medium text-muted-foreground">Cooldown waspada (menit)</label>
+                    <Input value={coolW} onChange={(e) => setCoolW(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown siaga (detik)</label>
-                    <Input value={coolS} onChange={(e) => setCoolS(e.target.value)} type="number" min={0} className="font-mono text-sm" />
+                    <label className="block text-xs font-medium text-muted-foreground">Cooldown siaga (menit)</label>
+                    <Input value={coolS} onChange={(e) => setCoolS(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-muted-foreground">Cooldown bahaya (detik)</label>
-                    <Input value={coolB} onChange={(e) => setCoolB(e.target.value)} type="number" min={0} className="font-mono text-sm" />
+                    <label className="block text-xs font-medium text-muted-foreground">Cooldown bahaya (menit)</label>
+                    <Input value={coolB} onChange={(e) => setCoolB(e.target.value)} type="number" min={0} step="any" className="font-mono text-sm" />
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
