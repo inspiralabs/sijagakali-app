@@ -89,13 +89,40 @@ export function sensorSpeaks(sensor: Pick<SensorReadingLite, 'recorded_at' | 'wa
   return isStatusLevel(sensor.water_status) && RANK[sensor.water_status] > camRank;
 }
 
-/** Titik sensor di grafik: aturan wasit, kecuali saat kamera membaca "di bawah papan" (tanpa angka): garis sensor di
- *  bawah papan tetap tampil sebagai tren Normal. */
+/** Titik sensor di grafik: aturan wasit. Di luar papan kamera tidak punya angka, jadi angka sensor yang sejalan dengan
+ *  kamera tetap digambar: <= 100 cm saat "di bawah papan" (tren Normal), >= 470 cm saat "di atas papan" (Boss 18 Des:
+ *  garis di 535, bukan turun ke 470 yang jatuh di bawah garis BAHAYA padahal statusnya BAHAYA). */
 export function chartShowsSensor(
   sensor: Pick<SensorReadingLite, 'recorded_at' | 'water_status' | 'water_level_cm'>,
   cam: (CamLead & Pick<CameraReadingLite, 'kind'>) | undefined
 ): boolean {
-  return sensorSpeaks(sensor, cam) || (cam?.kind === 'below' && sensor.water_level_cm <= CAM_BOARD_BOTTOM_CM);
+  return (
+    sensorSpeaks(sensor, cam) ||
+    (cam?.kind === 'below' && sensor.water_level_cm <= CAM_BOARD_BOTTOM_CM) ||
+    (cam?.kind === 'above' && sensor.water_level_cm >= CAM_BOARD_TOP_CM)
+  );
+}
+
+/** Riwayat grafik satu perangkat (masukan: terbaru dulu), urut waktu, paling banyak HISTORY_CAP titik. Rentang waktunya
+ *  tetap HISTORY_CAP bacaan sensor terbaru (seperti sebelumnya), walau sebagian titik sensornya tidak digambar. */
+export function chartHistory(sensors: SensorReadingLite[], cams: CameraReadingLite[]): WaterReading[] {
+  const out: WaterReading[] = [];
+  const recent = sensors.slice(0, HISTORY_CAP);
+  for (const r of recent) {
+    const t = Date.parse(r.recorded_at);
+    if (!chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
+    out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm) });
+  }
+  const from = recent.length === HISTORY_CAP ? Date.parse(recent[HISTORY_CAP - 1].recorded_at) : -Infinity;
+  const sensorAt = out.map((p) => Date.parse(p.timestamp));
+  for (const r of cams) {
+    const t = Date.parse(r.read_at);
+    if (t < from || r.kind === 'below') continue; // di bawah papan: angkanya tak diketahui
+    // di atas papan: 470 hanya batas papan; digambar hanya bila tidak ada angka sensor di sekitarnya
+    if (r.kind === 'above' && sensorAt.some((s) => Math.abs(s - t) <= 5 * 60_000)) continue;
+    out.push({ timestamp: r.read_at, waterLevel: cameraLevel(r).level, source: 'kamera' });
+  }
+  return out.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).slice(-HISTORY_CAP);
 }
 
 function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
@@ -237,31 +264,13 @@ export async function fetchDashboardSnapshot(
     else camsByDevice.set(r.device_id, [r]);
   }
 
+  // Grafik ikut wasit yang sama dengan kartu dan WA: tidak ada gerigi kamera-sensor.
   const histories: Record<string, WaterReading[]> = {};
   for (const c of (configs ?? []) as DeviceConfigRow[]) {
-    histories[c.device_id] = [];
-  }
-  for (const r of list) {
-    const bucket = histories[r.device_id];
-    if (!bucket || bucket.length >= HISTORY_CAP) continue;
-    // Grafik ikut wasit yang sama dengan kartu dan WA: tidak ada gerigi kamera-sensor, sensor macet tidak digambar.
-    const t = Date.parse(r.recorded_at);
-    if (!chartShowsSensor(r, camsByDevice.get(r.device_id)?.find((c) => Date.parse(c.read_at) <= t))) continue;
-    bucket.push({
-      timestamp: r.recorded_at,
-      waterLevel: Math.round(r.water_level_cm),
-    });
-  }
-  // Grafik: titik kamera ikut masuk ("di bawah papan" tidak, angkanya tak diketahui).
-  for (const r of cams) {
-    const bucket = histories[r.device_id];
-    if (!bucket || r.kind === 'below') continue;
-    bucket.push({ timestamp: r.read_at, waterLevel: cameraLevel(r).level, source: 'kamera' });
-  }
-  for (const id of Object.keys(histories)) {
-    histories[id] = histories[id]
-      .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-      .slice(-HISTORY_CAP);
+    histories[c.device_id] = chartHistory(
+      list.filter((r) => r.device_id === c.device_id),
+      camsByDevice.get(c.device_id) ?? []
+    );
   }
 
   const devices = ((configs ?? []) as DeviceConfigRow[]).map((c) =>
