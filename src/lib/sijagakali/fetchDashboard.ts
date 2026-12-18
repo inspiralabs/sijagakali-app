@@ -6,7 +6,7 @@ const HISTORY_CAP = 144;
 const DEVICE_CONFIGS_SELECT_BASE =
   'deployment_slug, device_id, location_name, sensor_height_cm, read_interval_sec, threshold_waspada_cm, threshold_siaga_cm, threshold_bahaya_cm, last_seen_at, last_error, cctv_local_ip, stream_playback_url';
 const DEVICE_CONFIGS_SELECT =
-  `${DEVICE_CONFIGS_SELECT_BASE}, mac_address, latitude, longitude, display_name, bmkg_adm4, snapshot_interval_min, last_snapshot_path, last_snapshot_at`;
+  `${DEVICE_CONFIGS_SELECT_BASE}, mac_address, latitude, longitude, display_name, bmkg_adm4, snapshot_interval_min, last_snapshot_path, last_snapshot_at, sensor_suspect_at`;
 
 /** Koordinat peta per `device_id` (DB belum menyimpan lat/lng). */
 const NODE_COORDS: Record<string, { lat: number; lng: number }> = {
@@ -36,6 +36,7 @@ type DeviceConfigRow = {
   last_snapshot_at?: string | null;
   display_name?: string | null;
   bmkg_adm4?: string | null;
+  sensor_suspect_at?: string | null;
 };
 
 type SensorReadingLite = {
@@ -89,28 +90,40 @@ export function sensorSpeaks(sensor: Pick<SensorReadingLite, 'recorded_at' | 'wa
   return isStatusLevel(sensor.water_status) && RANK[sensor.water_status] > camRank;
 }
 
-/** Titik sensor di grafik: aturan wasit. Di luar papan kamera tidak punya angka, jadi angka sensor yang sejalan dengan
- *  kamera tetap digambar: <= 100 cm saat "di bawah papan" (tren Normal), >= 470 cm saat "di atas papan" (Boss 18 Des:
- *  garis di 535, bukan turun ke 470 yang jatuh di bawah garis BAHAYA padahal statusnya BAHAYA). */
+/** Titik sensor di grafik: aturan wasit. Selama kamera masih memimpin tapi tidak punya angka (di luar papan), angka
+ *  sensor yang sejalan tetap digambar: <= 100 cm saat "di bawah papan" (tren Normal), >= 470 cm saat "di atas papan"
+ *  (Boss 18 Des: garis di 535, bukan turun ke 470 di bawah garis BAHAYA). Begitu kamera diam, ini tidak berlaku lagi:
+ *  18 Des 19.21 papan tertutup sampah, air turun ke ±400, sensor tetap macet di 535. */
 export function chartShowsSensor(
   sensor: Pick<SensorReadingLite, 'recorded_at' | 'water_status' | 'water_level_cm'>,
   cam: (CamLead & Pick<CameraReadingLite, 'kind'>) | undefined
 ): boolean {
+  if (sensorSpeaks(sensor, cam)) return true;
+  if (!cameraLeads(cam, Date.parse(sensor.recorded_at))) return false;
   return (
-    sensorSpeaks(sensor, cam) ||
     (cam?.kind === 'below' && sensor.water_level_cm <= CAM_BOARD_BOTTOM_CM) ||
     (cam?.kind === 'above' && sensor.water_level_cm >= CAM_BOARD_TOP_CM)
   );
 }
 
+/** Sensor yang ditandai dicurigai (device_configs.sensor_suspect_at, oleh cek silang kamera atau manual) tidak dipakai
+ *  untuk bacaan sejak waktu itu, sama seperti data-processing yang berhenti mengirim WA darinya. */
+function distrusted(r: Pick<SensorReadingLite, 'recorded_at'>, suspectAt: string | null | undefined): boolean {
+  return !!suspectAt && Date.parse(r.recorded_at) >= Date.parse(suspectAt);
+}
+
 /** Riwayat grafik satu perangkat (masukan: terbaru dulu), urut waktu, paling banyak HISTORY_CAP titik. Rentang waktunya
  *  tetap HISTORY_CAP bacaan sensor terbaru (seperti sebelumnya), walau sebagian titik sensornya tidak digambar. */
-export function chartHistory(sensors: SensorReadingLite[], cams: CameraReadingLite[]): WaterReading[] {
+export function chartHistory(
+  sensors: SensorReadingLite[],
+  cams: CameraReadingLite[],
+  suspectAt?: string | null
+): WaterReading[] {
   const out: WaterReading[] = [];
   const recent = sensors.slice(0, HISTORY_CAP);
   for (const r of recent) {
     const t = Date.parse(r.recorded_at);
-    if (!chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
+    if (distrusted(r, suspectAt) || !chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
     out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm) });
   }
   const from = recent.length === HISTORY_CAP ? Date.parse(recent[HISTORY_CAP - 1].recorded_at) : -Infinity;
@@ -162,7 +175,7 @@ function mapRowToDevice(
   };
   // Kartu = titik terakhir grafik: kamera jadi wasit, angka sensor yang sejalan mengisi di luar papan (Boss: bukan
   // "mentok di 470"). Kamera lebih baru dari sensor = kamera memimpin.
-  const useCam = !!cam && (!latest || !chartShowsSensor(latest, cam));
+  const useCam = !!cam && (!latest || distrusted(latest, c.sensor_suspect_at) || !chartShowsSensor(latest, cam));
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
@@ -270,7 +283,8 @@ export async function fetchDashboardSnapshot(
   for (const c of (configs ?? []) as DeviceConfigRow[]) {
     histories[c.device_id] = chartHistory(
       list.filter((r) => r.device_id === c.device_id),
-      camsByDevice.get(c.device_id) ?? []
+      camsByDevice.get(c.device_id) ?? [],
+      c.sensor_suspect_at
     );
   }
 
