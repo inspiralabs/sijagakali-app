@@ -13,6 +13,12 @@ const NOW = Date.parse('2026-12-18T12:20:00Z'); // 19.20 WIB
 const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
 const cam = (kind: 'level' | 'above' | 'below', water_status: string, min = 0) => ({ kind, water_status, read_at: at(min) });
 const sensor = (min: number, water_level_cm: number, water_status: string) => ({ recorded_at: at(min), water_level_cm, water_status });
+const row = (min: number, cm: number, st: string) => ({
+  device_id: 'node-001', rssi: null, battery_pct: null, cctv_image_path: null, cctv_captured_at: null, ...sensor(min, cm, st),
+});
+const shot = (min: number, kind: 'level' | 'above', cm: number | null, st: string) => ({
+  device_id: 'node-001', level_cm: cm, ...cam(kind, st, min),
+});
 
 describe('cameraLeads (kamera jadi wasit)', () => {
   it('in a flood a camera reading leads for 15 minutes', () => {
@@ -32,9 +38,13 @@ describe('cameraLeads (kamera jadi wasit)', () => {
 describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => {
   it('above the board the chart draws the sensor number that agrees with the camera; the WA rule alone would not', () => {
     expect(chartShowsSensor(sensor(5, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(true);
-    expect(chartShowsSensor(sensor(40, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(true); // kamera tak terbaca sejak 19.21
     expect(sensorSpeaks(sensor(5, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(false); // aturan WA: sensor tidak menaikkan status
     expect(chartShowsSensor(sensor(5, 420, 'siaga'), cam('above', 'bahaya'))).toBe(false); // bertentangan dengan kamera
+  });
+  it('18 Des 19.21: once the camera is silent the stuck sensor is not drawn; a suspect sensor never is', () => {
+    expect(chartShowsSensor(sensor(40, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(false); // papan tertutup sampah, air ±400
+    const h = chartHistory([row(1, 535, 'bahaya'), row(-1, 535, 'bahaya')], [shot(0, 'above', null, 'bahaya')], at(0));
+    expect(h.map((p) => p.timestamp)).toEqual([at(-1)]); // sejak ditandai dicurigai: tidak digambar
   });
   it('inside the board the camera number leads (the sensor reads ~60 cm low)', () => {
     expect(chartShowsSensor(sensor(1, 270, 'waspada'), cam('level', 'siaga'))).toBe(false);
@@ -57,12 +67,6 @@ describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => 
     expect(chartShowsSensor(sensor(0, 60, 'normal'), undefined)).toBe(true);
   });
   it('18 Des: no 535 -> 470 sawtooth; the rise is drawn from the camera', () => {
-    const row = (min: number, cm: number, st: string) => ({
-      device_id: 'node-001', rssi: null, battery_pct: null, cctv_image_path: null, cctv_captured_at: null, ...sensor(min, cm, st),
-    });
-    const shot = (min: number, kind: 'level' | 'above', cm: number | null, st: string) => ({
-      device_id: 'node-001', level_cm: cm, ...cam(kind, st, min),
-    });
     const sensors = [...Array(30).keys()].map((i) => row(-i, 535, 'bahaya')); // 18.51-19.20, terbaru dulu
     sensors.push(row(-80, 270, 'waspada')); // 18.00: sensor ±60 cm di bawah kamera
     const cams = [0, -5, -10, -15, -20, -25].map((m) => shot(m, 'above', null, 'bahaya'));
