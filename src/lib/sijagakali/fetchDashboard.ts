@@ -160,8 +160,9 @@ function mapRowToDevice(
     siaga: c.threshold_siaga_cm,
     awas: c.threshold_bahaya_cm,
   };
-  // Kamera jadi wasit: angka sensor hanya bila wasit memakainya (kamera lebih baru = kamera memimpin).
-  const useCam = !!cam && (!latest || !sensorSpeaks(latest, cam));
+  // Kartu = titik terakhir grafik: kamera jadi wasit, angka sensor yang sejalan mengisi di luar papan (Boss: bukan
+  // "mentok di 470"). Kamera lebih baru dari sensor = kamera memimpin.
+  const useCam = !!cam && (!latest || !chartShowsSensor(latest, cam));
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;

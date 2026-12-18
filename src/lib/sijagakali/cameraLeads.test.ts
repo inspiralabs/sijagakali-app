@@ -30,10 +30,10 @@ describe('cameraLeads (kamera jadi wasit)', () => {
 });
 
 describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => {
-  it('above the board the chart draws the sensor number that agrees with the camera; the card keeps the camera', () => {
+  it('above the board the chart draws the sensor number that agrees with the camera; the WA rule alone would not', () => {
     expect(chartShowsSensor(sensor(5, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(true);
     expect(chartShowsSensor(sensor(40, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(true); // kamera tak terbaca sejak 19.21
-    expect(sensorSpeaks(sensor(5, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(false); // kartu: "di atas 470 cm"
+    expect(sensorSpeaks(sensor(5, 535, 'bahaya'), cam('above', 'bahaya'))).toBe(false); // aturan WA: sensor tidak menaikkan status
     expect(chartShowsSensor(sensor(5, 420, 'siaga'), cam('above', 'bahaya'))).toBe(false); // bertentangan dengan kamera
   });
   it('inside the board the camera number leads (the sensor reads ~60 cm low)', () => {
@@ -48,7 +48,7 @@ describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => 
   });
   it('below the board the camera has no number: the sensor line under 100 cm stays in the chart', () => {
     expect(chartShowsSensor(sensor(30, 60, 'normal'), cam('below', 'normal'))).toBe(true);
-    expect(sensorSpeaks(sensor(30, 60, 'normal'), cam('below', 'normal'))).toBe(false); // kartu: "di bawah 100 cm"
+    expect(sensorSpeaks(sensor(30, 60, 'normal'), cam('below', 'normal'))).toBe(false); // aturan WA: kamera memimpin
     expect(chartShowsSensor(sensor(30, 300, 'siaga'), cam('below', 'normal'))).toBe(false); // bertentangan dengan kamera
     expect(chartShowsSensor(sensor(80, 300, 'siaga'), cam('below', 'normal'))).toBe(true); // kamera sudah 70+ mnt diam
   });
