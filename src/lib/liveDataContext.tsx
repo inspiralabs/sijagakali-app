@@ -24,7 +24,7 @@ import { useAuth } from './authContext';
 import { useSiren } from './sirenContext';
 import { getDefaultDeploymentSlug } from './sijagakaliEnv';
 import { getSupabase } from './supabase';
-import { fetchDashboardSnapshot, fetchAlertHistory, cameraLeads } from './sijagakali/fetchDashboard';
+import { fetchDashboardSnapshot, fetchAlertHistory } from './sijagakali/fetchDashboard';
 import { getSignedUrl } from './sijagakali/signedUrlCache';
 
 export type LiveDataSource = 'supabase';
@@ -196,8 +196,9 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
             const newAlerts: AlertEvent[] = [];
             const next = prev.map((d) => {
               if (d.id !== deviceId) return d;
-              // Kamera jadi wasit: angka sensor tidak menggantikan bacaan kamera yang masih segar (hanya sinyal & baterai).
-              if (d.waterSource === 'kamera' && cameraLeads(d.lastSeen)) {
+              // Kamera jadi wasit: selama kartu memakai kamera, angka sensor tidak menggantikannya (hanya sinyal & baterai);
+              // muat ulang tiap menit yang memutuskan kapan sensor boleh tampil (sensorSpeaks).
+              if (d.waterSource === 'kamera') {
                 return {
                   ...d,
                   rssi: typeof row.rssi === 'number' ? row.rssi : d.rssi,
@@ -268,6 +269,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
             return next;
           });
 
+          if (prevList.find((d) => d.id === deviceId)?.waterSource === 'kamera') return; // grafik juga ikut wasit
           setHistories((prev) => {
             const copy = { ...prev };
             const arr = [...(copy[deviceId] ?? [])];
