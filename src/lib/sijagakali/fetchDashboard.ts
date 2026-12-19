@@ -112,30 +112,48 @@ function distrusted(r: Pick<SensorReadingLite, 'recorded_at'>, suspectAt: string
   return !!suspectAt && Date.parse(r.recorded_at) >= Date.parse(suspectAt);
 }
 
-/** Riwayat grafik satu perangkat (masukan: terbaru dulu), urut waktu, paling banyak HISTORY_CAP titik. Rentang waktunya
- *  tetap HISTORY_CAP bacaan sensor terbaru (seperti sebelumnya), walau sebagian titik sensornya tidak digambar. */
+/** Rentang grafik: 24 jam sampai bacaan terbaru (Boss 19 Des: "dari jam 00 sampai sekarang harus ada datanya"). */
+export const CHART_WINDOW_MS = 24 * 60 * 60_000;
+/** Sensor mengirim tiap menit; di grafik cukup satu titik per 5 menit, sejalan dengan jadwal baca kamera. */
+const SENSOR_STEP_MS = 5 * 60_000;
+
+/** Riwayat grafik satu perangkat (masukan: terbaru dulu), urut waktu, 24 jam terakhir. Bacaan kamera "di bawah papan"
+ *  digambar di batas bawah papan (100 cm) dengan keterangan "di bawah 100 cm": tanpa itu grafik kosong saat Normal
+ *  bila sensornya dicurigai (19 Des). */
 export function chartHistory(
   sensors: SensorReadingLite[],
   cams: CameraReadingLite[],
   suspectAt?: string | null
 ): WaterReading[] {
+  const times = [sensors[0]?.recorded_at, cams[0]?.read_at].map((s) => Date.parse(s ?? '')).filter(Number.isFinite);
+  const newest = times.length ? Math.max(...times) : 0;
+  const from = newest - CHART_WINDOW_MS;
   const out: WaterReading[] = [];
-  const recent = sensors.slice(0, HISTORY_CAP);
-  for (const r of recent) {
+  let lastKept = Infinity;
+  for (const r of sensors) {
     const t = Date.parse(r.recorded_at);
+    if (t < from) break;
+    if (lastKept - t < SENSOR_STEP_MS) continue;
     if (distrusted(r, suspectAt) || !chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
     out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm) });
+    lastKept = t;
   }
-  const from = recent.length === HISTORY_CAP ? Date.parse(recent[HISTORY_CAP - 1].recorded_at) : -Infinity;
   const sensorAt = out.map((p) => Date.parse(p.timestamp));
   for (const r of cams) {
     const t = Date.parse(r.read_at);
-    if (t < from || r.kind === 'below') continue; // di bawah papan: angkanya tak diketahui
-    // di atas papan: 470 hanya batas papan; digambar hanya bila tidak ada angka sensor di sekitarnya
-    if (r.kind === 'above' && sensorAt.some((s) => Math.abs(s - t) <= 5 * 60_000)) continue;
-    out.push({ timestamp: r.read_at, waterLevel: cameraLevel(r).level, source: 'kamera' });
+    if (t < from) continue;
+    const near = sensorAt.some((s) => Math.abs(s - t) <= SENSOR_STEP_MS);
+    // di atas papan: 470 hanya batas papan; di bawah papan: angkanya tak diketahui. Angka sensor yang sejalan didahulukan.
+    if (r.kind !== 'level' && near) continue;
+    const lv = cameraLevel(r);
+    out.push({
+      timestamp: r.read_at,
+      waterLevel: r.kind === 'below' ? CAM_BOARD_BOTTOM_CM : lv.level,
+      source: 'kamera',
+      ...(lv.text ? { text: lv.text } : {}),
+    });
   }
-  return out.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).slice(-HISTORY_CAP);
+  return out.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 }
 
 function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {

@@ -126,6 +126,7 @@ export function WaterChart({
         time: formatWibTime(reading.timestamp),
         timestamp: reading.timestamp,
         level: reading.waterLevel,
+        text: reading.text,
       }));
     }
 
@@ -139,6 +140,7 @@ export function WaterChart({
       };
       devices.forEach((d) => {
         point[d.id] = histories[d.id]?.[idx]?.waterLevel ?? null;
+        point[`${d.id}__text`] = histories[d.id]?.[idx]?.text ?? null;
       });
       return point;
     });
@@ -265,11 +267,15 @@ export function WaterChart({
           <ChartTooltipContent
             className="border-sky-200/60 bg-background/95 shadow-lg backdrop-blur-sm dark:border-sky-900/40"
             indicator={isSingleSeries ? 'line' : 'dot'}
-            formatter={(value) => (
-              <span className="font-mono text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-300">
-                {value} cm
-              </span>
-            )}
+            formatter={(value, _name, item) => {
+              const p = (item?.payload ?? {}) as Record<string, unknown>;
+              const text = (p[`${String(item?.dataKey)}__text`] ?? p.text) as string | null | undefined;
+              return (
+                <span className="font-mono text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-300">
+                  {text ?? `${value} cm`}
+                </span>
+              );
+            }}
             labelFormatter={(label) => (
               <span className="font-medium text-foreground">{label}</span>
             )}
