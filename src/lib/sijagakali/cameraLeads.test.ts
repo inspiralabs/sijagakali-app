@@ -73,12 +73,20 @@ describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => 
     cams.push(shot(-82, 'level', 330, 'siaga'));
     const h = chartHistory(sensors, cams);
     expect(h.some((p) => p.waterLevel === 470)).toBe(false);
-    expect(h.filter((p) => p.waterLevel === 535)).toHaveLength(30);
+    expect(h.filter((p) => p.waterLevel === 535)).toHaveLength(6); // satu titik per 5 menit
     expect(h[0]).toMatchObject({ waterLevel: 330, source: 'kamera' }); // 270 dari sensor tidak digambar
     expect(chartHistory([], cams.slice(0, 1))).toMatchObject([{ waterLevel: 470 }]); // tanpa sensor: batas papan
-    // rentang waktu = 144 bacaan sensor terbaru: titik kamera yang lebih lama tidak ikut (bukan grafik 2 hari)
-    const full = [...Array(144).keys()].map((i) => row(-i, 60, 'normal'));
-    expect(chartHistory(full, [shot(-200, 'level', 120, 'waspada')]).some((p) => p.waterLevel === 120)).toBe(false);
+    // rentang waktu = 24 jam sampai bacaan terbaru: yang lebih lama tidak ikut
+    const old = chartHistory([], [shot(0, 'level', 130, 'waspada'), shot(-25 * 60, 'level', 120, 'waspada')]);
+    expect(old.map((p) => p.waterLevel)).toEqual([130]);
+  });
+  it('19 Des: sensor dicurigai dan air di bawah papan -> grafik tetap terisi dari kamera', () => {
+    const below = (min: number) => ({ device_id: 'node-001', level_cm: null, ...cam('below', 'normal', min) });
+    const sensors = [...Array(60).keys()].map((i) => row(-i, 535, 'bahaya'));
+    const h = chartHistory(sensors, [below(0), shot(-5, 'level', 115, 'waspada'), below(-10)], at(-120));
+    expect(h.map((p) => [p.waterLevel, p.text ?? null])).toEqual([
+      [100, 'di bawah 100 cm'], [115, null], [100, 'di bawah 100 cm'],
+    ]);
   });
   it('limits', () => {
     expect(CAMERA_LEAD_MS).toBe(15 * 60_000);

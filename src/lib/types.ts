@@ -59,6 +59,8 @@ export interface WaterReading {
   timestamp: string;
   waterLevel: number;
   source?: 'kamera';
+  /** Keterangan bila angkanya bukan ukuran pasti, misalnya "di bawah 100 cm". */
+  text?: string;
 }
 
 export interface AlertEvent {
