@@ -27,6 +27,9 @@ const cfg = (o: Partial<RecConfig> = {}): RecConfig => ({
   recSiagaEveryMin: 5,
   recBahayaClipMin: 2,
   recBahayaEveryMin: 0,
+  recWaspadaEnabled: true,
+  recSiagaEnabled: true,
+  recBahayaEnabled: true,
   recFloodDailyCapMb: 3000,
   recQuotaReserveMb: 1000,
   cctvBitrateKbps: 512,
@@ -226,6 +229,39 @@ describe('CctvRecordingCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.saveRecSettings).toHaveBeenCalled());
     expect(api.saveRecSettings.mock.calls[0][3]).toMatchObject({ recSiagaClipMin: 2, recSiagaEveryMin: 0 });
+  });
+
+  it('each flood status has its own switch, all on by default', async () => {
+    setup(cfg(), quota());
+    for (const s of ['Waspada', 'Siaga', 'Bahaya']) {
+      expect(await screen.findByRole('switch', { name: `Rekam saat ${s}` })).toHaveAttribute('aria-checked', 'true');
+    }
+    expect(screen.queryByText('mati')).toBeNull();
+  });
+
+  it('turning Bahaya off then Simpan saves recBahayaEnabled false', async () => {
+    setup(cfg(), quota());
+    api.saveRecSettings.mockResolvedValue(undefined);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Rekam saat Bahaya' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(api.saveRecSettings).toHaveBeenCalled());
+    expect(api.saveRecSettings.mock.calls[0][3]).toMatchObject({ recBahayaEnabled: false, recSiagaEnabled: true, recWaspadaEnabled: true });
+  });
+
+  it('a status that is off greys its inputs and shows "mati" per day', async () => {
+    setup(cfg({ recSiagaEnabled: false }), quota());
+    expect(await screen.findByRole('switch', { name: 'Rekam saat Siaga' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByLabelText('Lama rekam Siaga (menit)')).toBeDisabled();
+    expect(screen.getByLabelText('Jarak rekam Siaga (menit)')).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Siaga: rekam terus' })).toBeDisabled();
+    expect(screen.getByLabelText('Lama rekam Waspada (menit)')).not.toBeDisabled();
+    expect(screen.getAllByText('mati')).toHaveLength(1);
+  });
+
+  it('days estimate does not count statuses that are off', async () => {
+    setup(cfg({ recSiagaEnabled: false, recBahayaEnabled: false }), quota({ smsRemainingMb: 8500 }));
+    await screen.findByText('Disimpan 30 hari');
+    expect(screen.getByText(/Sisa kuota cukup untuk/).textContent).toBe('Sisa kuota cukup untuk ±10 hari banjir Bahaya, atau ±10 hari Siaga.');
   });
 
   it('ignores a stale load response after the device changes', async () => {

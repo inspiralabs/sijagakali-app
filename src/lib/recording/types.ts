@@ -8,6 +8,9 @@ export type RecConfig = {
   recSiagaEveryMin: number;
   recBahayaClipMin: number;
   recBahayaEveryMin: number;
+  recWaspadaEnabled: boolean;
+  recSiagaEnabled: boolean;
+  recBahayaEnabled: boolean;
   recFloodDailyCapMb: number;
   recQuotaReserveMb: number;
   cctvBitrateKbps: number;
