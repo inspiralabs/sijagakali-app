@@ -292,6 +292,7 @@ export async function fetchDashboardSnapshot(
     .select('device_id, read_at, kind, level_cm, water_status')
     .eq('deployment_slug', deploymentSlug)
     .eq('read_status', 'done')
+    .eq('confirmed', true) // Boss 21 Des: a camera rise still waiting for its confirming re-read is not shown
     .in('kind', ['level', 'above', 'below'])
     .order('read_at', { ascending: false })
     .limit(HISTORY_CAP * 3);
