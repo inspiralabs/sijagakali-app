@@ -4,6 +4,8 @@ import {
   sensorSpeaks,
   chartShowsSensor,
   chartHistory,
+  cameraLevel,
+  mapRowToDevice,
   CAMERA_LEAD_MS,
   CAMERA_LEAD_NORMAL_MS,
   CAMERA_MEMORY_MS,
@@ -85,7 +87,27 @@ describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => 
     const sensors = [...Array(60).keys()].map((i) => row(-i, 535, 'bahaya'));
     const h = chartHistory(sensors, [below(0), shot(-5, 'level', 115, 'waspada'), below(-10)], at(-120));
     expect(h.map((p) => [p.waterLevel, p.text ?? null])).toEqual([
-      [100, 'di bawah 100 cm'], [115, null], [100, 'di bawah 100 cm'],
+      [100, '< 100 cm'], [115, null], [100, '< 100 cm'],
+    ]);
+  });
+  it('20 Des: below the board counts as 100 cm ("< 100 cm"), above as 470 cm ("> 470 cm")', () => {
+    expect(cameraLevel({ device_id: 'node-001', level_cm: null, ...cam('below', 'normal') })).toEqual({ level: 100, text: '< 100 cm' });
+    expect(cameraLevel(shot(0, 'above', null, 'bahaya'))).toEqual({ level: 470, text: '> 470 cm' });
+    const config = {
+      deployment_slug: 'bojong', device_id: 'node-001', location_name: 'Jembatan', sensor_height_cm: 600,
+      read_interval_sec: 60, threshold_waspada_cm: 100, threshold_siaga_cm: 300, threshold_bahaya_cm: 500, last_seen_at: null,
+    };
+    const card = mapRowToDevice(config, undefined, { device_id: 'node-001', level_cm: null, ...cam('below', 'normal') });
+    expect(card).toMatchObject({ waterLevel: 100, waterLevelText: '< 100 cm', waterSource: 'kamera' });
+    // 100 cm is the waspada line: a below reading without a status is still Normal
+    const noStatus = { device_id: 'node-001', level_cm: null, kind: 'below' as const, water_status: null, read_at: at(0) };
+    expect(mapRowToDevice(config, undefined, noStatus).status).toBe('normal');
+  });
+  it('chart points carry the real status (logs and chart header use it, not the level)', () => {
+    const noStatus = { device_id: 'node-001', level_cm: null, kind: 'below' as const, water_status: null, read_at: at(0) };
+    const h = chartHistory([row(-30, 60, 'normal')], [noStatus, shot(-10, 'above', null, 'bahaya'), shot(-20, 'level', 330, 'siaga')]);
+    expect(h.map((p) => [p.waterLevel, p.status])).toEqual([
+      [60, 'normal'], [330, 'siaga'], [470, 'bahaya'], [100, 'normal'],
     ]);
   });
   it('limits', () => {

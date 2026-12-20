@@ -273,7 +273,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
           setHistories((prev) => {
             const copy = { ...prev };
             const arr = [...(copy[deviceId] ?? [])];
-            arr.push({ timestamp: recordedAt, waterLevel });
+            arr.push({ timestamp: recordedAt, waterLevel, ...(isStatusLevel(rawStatus) ? { status: rawStatus } : {}) });
             if (arr.length > HISTORY_CAP) arr.splice(0, arr.length - HISTORY_CAP);
             copy[deviceId] = arr;
             return copy;

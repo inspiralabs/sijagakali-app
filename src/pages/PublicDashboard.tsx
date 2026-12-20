@@ -188,6 +188,7 @@ export default function PublicDashboard() {
           weatherLoading={weatherBatch.isLoading}
           weatherError={weatherBatch.error}
           histories={histories}
+          publicView
         />
 
         <section

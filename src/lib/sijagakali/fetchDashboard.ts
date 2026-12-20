@@ -118,7 +118,7 @@ export const CHART_WINDOW_MS = 24 * 60 * 60_000;
 const SENSOR_STEP_MS = 5 * 60_000;
 
 /** Riwayat grafik satu perangkat (masukan: terbaru dulu), urut waktu, 24 jam terakhir. Bacaan kamera "di bawah papan"
- *  digambar di batas bawah papan (100 cm) dengan keterangan "di bawah 100 cm": tanpa itu grafik kosong saat Normal
+ *  digambar di batas bawah papan (100 cm) dengan keterangan "< 100 cm": tanpa itu grafik kosong saat Normal
  *  bila sensornya dicurigai (19 Des). */
 export function chartHistory(
   sensors: SensorReadingLite[],
@@ -135,7 +135,7 @@ export function chartHistory(
     if (t < from) break;
     if (lastKept - t < SENSOR_STEP_MS) continue;
     if (distrusted(r, suspectAt) || !chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
-    out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm) });
+    out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm), status: readingStatus(r.water_status) });
     lastKept = t;
   }
   const sensorAt = out.map((p) => Date.parse(p.timestamp));
@@ -148,17 +148,19 @@ export function chartHistory(
     const lv = cameraLevel(r);
     out.push({
       timestamp: r.read_at,
-      waterLevel: r.kind === 'below' ? CAM_BOARD_BOTTOM_CM : lv.level,
+      waterLevel: lv.level,
       source: 'kamera',
+      status: readingStatus(r.water_status, r.kind),
       ...(lv.text ? { text: lv.text } : {}),
     });
   }
   return out.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 }
 
-function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
-  if (r.kind === 'above') return { level: CAM_BOARD_TOP_CM, text: `di atas ${CAM_BOARD_TOP_CM} cm` };
-  if (r.kind === 'below') return { level: 0, text: `di bawah ${CAM_BOARD_BOTTOM_CM} cm` };
+/** Di luar papan: angka batas papan (dipakai kartu dan "Rata-rata Level"), teks "< 100 cm" / "> 470 cm". */
+export function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
+  if (r.kind === 'above') return { level: CAM_BOARD_TOP_CM, text: `> ${CAM_BOARD_TOP_CM} cm` };
+  if (r.kind === 'below') return { level: CAM_BOARD_BOTTOM_CM, text: `< ${CAM_BOARD_BOTTOM_CM} cm` };
   return { level: Math.round(r.level_cm ?? 0) };
 }
 
@@ -174,6 +176,11 @@ function isStatusLevel(s: string | null): s is StatusLevel {
   return s === 'normal' || s === 'waspada' || s === 'siaga' || s === 'bahaya';
 }
 
+/** Status tercatat; bacaan "di bawah papan" tanpa status tetap Normal (angkanya 100 cm = garis waspada). */
+function readingStatus(s: string | null, kind?: CameraReadingLite['kind']): StatusLevel | undefined {
+  return isStatusLevel(s) ? s : kind === 'below' ? 'normal' : undefined;
+}
+
 const STATUS_TITLES: Record<StatusLevel, string> = {
   normal: 'Siaga 4 - Normal',
   waspada: 'Siaga 3 — Waspada',
@@ -181,7 +188,7 @@ const STATUS_TITLES: Record<StatusLevel, string> = {
   bahaya: 'Siaga 1 — BAHAYA',
 };
 
-function mapRowToDevice(
+export function mapRowToDevice(
   c: DeviceConfigRow,
   latest: SensorReadingLite | undefined,
   cam?: CameraReadingLite
@@ -197,7 +204,7 @@ function mapRowToDevice(
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
-  const status: StatusLevel = isStatusLevel(srcStatus) ? srcStatus : getStatusFromLevel(waterLevel, threshold);
+  const status = readingStatus(srcStatus, useCam ? cam!.kind : undefined) ?? getStatusFromLevel(waterLevel, threshold);
   const fallbackCoords = NODE_COORDS[c.device_id] ?? { lat: -6.5, lng: 107.0 };
   const lat =
     c.latitude != null && Number.isFinite(c.latitude) ? Number(c.latitude) : fallbackCoords.lat;
@@ -279,7 +286,7 @@ export async function fetchDashboardSnapshot(
     if (!latestByDevice.has(r.device_id)) latestByDevice.set(r.device_id, r);
   }
 
-  // Bacaan kamera AI (sijagakali-ai). Gagal dibaca (mis. izin belum ada) = abaikan, dashboard tetap jalan.
+  // Bacaan kamera (sijagakali-ai). Gagal dibaca (mis. izin belum ada) = abaikan, dashboard tetap jalan.
   const { data: camRows } = await supabase
     .from('camera_readings')
     .select('device_id, read_at, kind, level_cm, water_status')

@@ -33,6 +33,8 @@ interface CctvTileProps {
   weatherLoading?: boolean;
   weatherError?: Error | null;
   histories?: Record<string, WaterReading[]>;
+  /** Dashboard publik: tanpa menyebut kamera sebagai sumber angka. */
+  publicView?: boolean;
 }
 
 function CctvTile({
@@ -43,9 +45,10 @@ function CctvTile({
   weatherLoading,
   weatherError,
   histories,
+  publicView = false,
 }: CctvTileProps) {
   const weatherItem = findWeatherItem(weatherItems, device.id);
-  const freshness = useDataFreshness(device);
+  const freshness = useDataFreshness(device, publicView);
   const [tab, setTab] = useState<'snapshot' | 'live'>('snapshot');
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerTab, setViewerTab] = useState<'snapshot' | 'live'>('snapshot');
@@ -350,7 +353,7 @@ function CctvTile({
         >
           <span>
             {freshness.current ? 'Level air saat ini' : 'Level air terakhir'}
-            {device.waterSource === 'kamera' ? ' (dibaca kamera AI)' : ''}:
+            {!publicView && device.waterSource === 'kamera' ? ' (dibaca kamera)' : ''}:
           </span>
           <span className="font-bold text-foreground">{device.waterLevelText ?? `${device.waterLevel} cm`}</span>
         </div>
@@ -476,6 +479,8 @@ interface CctvPanelProps {
   weatherLoading?: boolean;
   weatherError?: Error | null;
   histories?: Record<string, WaterReading[]>;
+  /** Dashboard publik: tanpa menyebut kamera sebagai sumber angka. */
+  publicView?: boolean;
 }
 
 export function CctvPanel({
@@ -487,6 +492,7 @@ export function CctvPanel({
   weatherLoading,
   weatherError,
   histories,
+  publicView = false,
 }: CctvPanelProps) {
   if (!devices.length) return null;
 
@@ -547,6 +553,7 @@ export function CctvPanel({
               weatherLoading={weatherLoading}
               weatherError={weatherError}
               histories={histories}
+              publicView={publicView}
             />
           ))}
         </div>

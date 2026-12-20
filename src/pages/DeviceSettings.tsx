@@ -338,7 +338,7 @@ export default function DeviceSettings() {
             </div>
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
               <dt className="shrink-0 text-xs font-medium text-muted-foreground sm:w-32">Level saat ini</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{device.waterLevel} cm</dd>
+              <dd className="font-semibold tabular-nums text-foreground">{device.waterLevelText ?? `${device.waterLevel} cm`}</dd>
             </div>
           </dl>
         </Card>
