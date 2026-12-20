@@ -24,7 +24,7 @@ export function isDeviceOnline(
   return now - Date.parse(device.heartbeatAt) <= HEARTBEAT_STALE_MS;
 }
 
-/** Umur maksimum bacaan kamera AI per status; sama dengan jadwal baca kamera (normal tiap jam, lebih sering saat naik). */
+/** Umur maksimum bacaan kamera per status; sama dengan jadwal baca kamera (normal tiap jam, lebih sering saat naik). */
 export const CAMERA_MAX_AGE_MS: Record<StatusLevel, number> = {
   normal: 65 * 60_000,
   waspada: 15 * 60_000,
@@ -46,7 +46,7 @@ function isCameraSource(device: FreshnessInput): device is FreshnessInput & { st
  * heartbeat membuktikan perangkat hidup, last_error kosong membuktikan sensor terbaca.
  */
 export function isDataCurrent(device: FreshnessInput, now = Date.now()): boolean {
-  // Angka dari kamera AI tidak bergantung pada sensor/heartbeat: cukup dinilai dari jadwal bacanya.
+  // Angka dari kamera tidak bergantung pada sensor/heartbeat: cukup dinilai dari jadwal bacanya.
   if (isCameraSource(device)) {
     const last = Date.parse(device.lastSeen);
     return Number.isFinite(last) && now - last <= CAMERA_MAX_AGE_MS[device.status];
@@ -57,15 +57,16 @@ export function isDataCurrent(device: FreshnessInput, now = Date.now()): boolean
   return isDeviceOnline(device, now);
 }
 
-/** Status kesegaran data + kalimat untuk warga (tanpa istilah teknis seperti "gangguan"). */
-export function dataFreshness(device: FreshnessInput, now = Date.now()): { current: boolean; label: string } {
+/** Status kesegaran data + kalimat untuk warga (tanpa istilah teknis seperti "gangguan"). Publik tidak menyebut kamera. */
+export function dataFreshness(device: FreshnessInput, now = Date.now(), publicView = false): { current: boolean; label: string } {
   const at = Date.parse(device.lastSeen);
   if (!Number.isFinite(at)) return { current: false, label: 'Belum ada data dari sensor' };
   if (!isDataCurrent(device, now)) {
     return { current: false, label: `Data belum diperbarui sejak ${formatWIB(device.lastSeen)} WIB` };
   }
   if (isCameraSource(device)) {
-    return { current: true, label: `Dibaca kamera AI pukul ${formatTimeWIB(device.lastSeen)} WIB` };
+    const by = publicView ? 'Diperbarui' : 'Dibaca kamera';
+    return { current: true, label: `${by} pukul ${formatTimeWIB(device.lastSeen)} WIB` };
   }
   return {
     current: true,
@@ -77,11 +78,11 @@ export function dataFreshness(device: FreshnessInput, now = Date.now()): { curre
 }
 
 /** dataFreshness yang dihitung ulang tiap menit, agar data yang berhenti datang ikut terlihat basi. */
-export function useDataFreshness(device: FreshnessInput) {
+export function useDataFreshness(device: FreshnessInput, publicView = false) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
-  return dataFreshness(device, now);
+  return dataFreshness(device, now, publicView);
 }

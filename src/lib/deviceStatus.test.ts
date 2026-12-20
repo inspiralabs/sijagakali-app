@@ -76,8 +76,9 @@ describe('camera source', () => {
     expect(isDataCurrent(cam(12, 'siaga'), NOW)).toBe(false);
     expect(isDataCurrent(cam(12, 'bahaya'), NOW)).toBe(false);
   });
-  it('labels camera data with the reading time', () => {
-    expect(dataFreshness(cam(4), NOW)).toEqual({ current: true, label: `Dibaca kamera AI pukul ${formatTimeWIB(ago(4))} WIB` });
+  it('labels camera data with the reading time: admin names the camera, public does not', () => {
+    expect(dataFreshness(cam(4), NOW)).toEqual({ current: true, label: `Dibaca kamera pukul ${formatTimeWIB(ago(4))} WIB` });
+    expect(dataFreshness(cam(4), NOW, true)).toEqual({ current: true, label: `Diperbarui pukul ${formatTimeWIB(ago(4))} WIB` });
   });
   it('stale when the camera reading is older than its schedule', () => {
     expect(dataFreshness(cam(70), NOW).label).toMatch(/^Data belum diperbarui sejak/);

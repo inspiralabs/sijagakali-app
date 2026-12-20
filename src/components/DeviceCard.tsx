@@ -163,7 +163,7 @@ export function DeviceCard({
   className,
 }: DeviceCardProps) {
   const config = STATUS_CONFIG[device.status];
-  const freshness = useDataFreshness(device);
+  const freshness = useDataFreshness(device, publicView);
   const hex = freshness.current ? config.hex : STALE_HEX;
   const levelPct = Math.min((device.waterLevel / device.maxCapacity) * 100, 100);
   const waveHeight = Math.max(10, levelPct * 0.6);
@@ -214,8 +214,8 @@ export function DeviceCard({
               {device.waterLevelText ?? device.waterLevel}
             </span>
             {!device.waterLevelText && <span className="ml-1 text-sm font-medium text-muted-foreground">cm</span>}
-            {device.waterSource === 'kamera' && (
-              <p className="text-[10px] font-medium text-muted-foreground">dibaca kamera AI</p>
+            {!publicView && device.waterSource === 'kamera' && (
+              <p className="text-[10px] font-medium text-muted-foreground">dibaca kamera</p>
             )}
           </div>
         </div>
