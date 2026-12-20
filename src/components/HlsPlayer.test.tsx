@@ -18,7 +18,15 @@ vi.mock('hls.js', () => {
   return { default: FakeHls };
 });
 
+vi.mock('@/lib/sijagakali/streamToken', () => ({ withStreamToken: async (src: string) => `${src}?token=T` }));
+
 import { HlsPlayer, MAX_WATCH_MS } from './HlsPlayer';
+
+/** Press play and let the token fetch (a resolved promise) finish. */
+async function play() {
+  fireEvent.click(screen.getByRole('button', { name: /putar live/i }));
+  await act(async () => {});
+}
 
 const SRC = 'https://cctv-sijagakali.inspiralabs.id/cam-node-001/index.m3u8';
 
@@ -42,16 +50,16 @@ describe('HlsPlayer', () => {
     expect(hls.instances).toHaveLength(0);
   });
 
-  it('loads the stream on play', () => {
+  it('loads the stream on play, with the live token from the api', async () => {
     render(<HlsPlayer src={SRC} />);
-    fireEvent.click(screen.getByRole('button', { name: /putar live/i }));
+    await play();
     expect(hls.instances).toHaveLength(1);
-    expect(hls.instances[0].loadSource).toHaveBeenCalledWith(SRC);
+    expect(hls.instances[0].loadSource).toHaveBeenCalledWith(`${SRC}?token=T`);
   });
 
-  it('auto-stops after MAX_WATCH_MS and offers to continue', () => {
+  it('auto-stops after MAX_WATCH_MS and offers to continue', async () => {
     render(<HlsPlayer src={SRC} />);
-    fireEvent.click(screen.getByRole('button', { name: /putar live/i }));
+    await play();
     act(() => {
       vi.advanceTimersByTime(MAX_WATCH_MS);
     });
@@ -59,16 +67,16 @@ describe('HlsPlayer', () => {
     expect(screen.getByRole('button', { name: /lanjut menonton/i })).toBeInTheDocument();
   });
 
-  it('destroys the stream on unmount', () => {
+  it('destroys the stream on unmount', async () => {
     const { unmount } = render(<HlsPlayer src={SRC} />);
-    fireEvent.click(screen.getByRole('button', { name: /putar live/i }));
+    await play();
     unmount();
     expect(hls.instances[0].destroy).toHaveBeenCalled();
   });
 
-  it('shows "Kamera offline" on a fatal HLS error', () => {
+  it('shows "Kamera offline" on a fatal HLS error', async () => {
     render(<HlsPlayer src={SRC} />);
-    fireEvent.click(screen.getByRole('button', { name: /putar live/i }));
+    await play();
     const onError = hls.instances[0].on.mock.calls[0][1] as (e: unknown, d: { fatal: boolean }) => void;
     act(() => onError('hlsError', { fatal: true }));
     expect(screen.getByText(/kamera offline/i)).toBeInTheDocument();

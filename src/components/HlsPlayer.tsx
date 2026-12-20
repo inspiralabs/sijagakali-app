@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { Play, VideoOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { withStreamToken } from '@/lib/sijagakali/streamToken';
 
 /** Batas tonton per klik — tab yang lupa ditutup tidak boleh menghabiskan kuota 4G lokasi. */
 export const MAX_WATCH_MS = 5 * 60_000;
@@ -25,20 +26,26 @@ export function HlsPlayer({ src, poster, className }: HlsPlayerProps) {
     if (!video) return;
 
     let hls: Hls | null = null;
-    if (Hls.isSupported()) {
-      hls = new Hls();
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) setState('error');
-      });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-    } else {
-      video.src = src; // Safari/iOS memutar HLS secara native
-    }
-    void video.play().catch(() => {});
+    let cancelled = false;
+    // Live hanya dengan token dari api (token baru tiap putar); MediaMTX meneruskannya ke playlist anak dan segmen.
+    void withStreamToken(src).then((url) => {
+      if (cancelled) return;
+      if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) setState('error');
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else {
+        video.src = url; // Safari/iOS memutar HLS secara native
+      }
+      void video.play().catch(() => {});
+    });
     const timer = setTimeout(() => setState('stopped'), MAX_WATCH_MS);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       hls?.destroy();
       video.pause();
