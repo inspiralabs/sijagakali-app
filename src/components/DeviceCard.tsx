@@ -7,6 +7,7 @@ import { StatusBadge } from './StatusBadge';
 import { Card } from '@/components/ui/card';
 import { Camera, Video, VideoOff, Settings } from 'lucide-react';
 import { getSignedUrl } from '@/lib/sijagakali/signedUrlCache';
+import { safeEmbedUrl, LIVE_IFRAME_SANDBOX } from '@/lib/sijagakali/safeUrl';
 import { formatWIB, cn } from '@/lib/utils';
 import { HlsPlayer } from '@/components/HlsPlayer';
 import { WeatherDeviceInline } from '@/components/WeatherDeviceInline';
@@ -86,7 +87,7 @@ function CctvSnapshot({ device }: { device: Device }) {
 }
 
 function CctvLiveStream({ device, publicView }: { device: Device; publicView?: boolean }) {
-  const url = device.cctvUrl;
+  const url = safeEmbedUrl(device.cctvUrl);
 
   if (!url) {
     return (
@@ -119,8 +120,8 @@ function CctvLiveStream({ device, publicView }: { device: Device; publicView?: b
     );
   }
 
-  // Deteksi tipe URL: iframe untuk embed (mis. RTSP via HLS proxy), video untuk MP4/HLS langsung
-  const isIframe = /rtsp:|youtube\.com|youtu\.be|/i.test(url) && !/\.mp4|\.m3u8/i.test(url);
+  // Iframe untuk embed (mis. YouTube), video untuk MP4 langsung
+  const isIframe = !/\.mp4|\.m3u8/i.test(url);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
@@ -130,6 +131,8 @@ function CctvLiveStream({ device, publicView }: { device: Device; publicView?: b
           title={`Live CCTV — ${device.name}`}
           className="h-full w-full border-0"
           allow="autoplay; fullscreen"
+          sandbox={LIVE_IFRAME_SANDBOX}
+          referrerPolicy="no-referrer"
         />
       ) : (
         <video
