@@ -27,7 +27,7 @@ export function DangerAlarm({ devices }: DangerAlarmProps) {
     if ('Notification' in window && Notification.permission === 'granted') {
       newBahaya.forEach(d => {
         new Notification('⚠️ BAHAYA — SiJagaKali', {
-          body: `${d.name} (${d.location}) — Level air ${d.waterLevel} cm telah melewati ambang AWAS!`,
+          body: `${d.name} (${d.location}) — Level air ${d.waterLevelText ?? `${d.waterLevel} cm`} telah melewati ambang AWAS!`,
           icon: '/logo.png',
           tag: `bahaya-${d.id}`,
           silent: true,
@@ -60,7 +60,7 @@ export function DangerAlarm({ devices }: DangerAlarmProps) {
                   🚨 PERINGATAN BAHAYA — SIAGA 1
                 </p>
                 <p className="text-sm text-destructive-foreground/90">
-                  {bahayaDevices.map(d => `${d.name} (${d.waterLevel} cm)`).join(' • ')}
+                  {bahayaDevices.map(d => `${d.name} (${d.waterLevelText ?? `${d.waterLevel} cm`})`).join(' • ')}
                 </p>
               </div>
             </div>

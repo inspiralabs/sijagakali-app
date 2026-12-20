@@ -135,7 +135,7 @@ export function chartHistory(
     if (t < from) break;
     if (lastKept - t < SENSOR_STEP_MS) continue;
     if (distrusted(r, suspectAt) || !chartShowsSensor(r, cams.find((c) => Date.parse(c.read_at) <= t))) continue;
-    out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm) });
+    out.push({ timestamp: r.recorded_at, waterLevel: Math.round(r.water_level_cm), status: readingStatus(r.water_status) });
     lastKept = t;
   }
   const sensorAt = out.map((p) => Date.parse(p.timestamp));
@@ -150,6 +150,7 @@ export function chartHistory(
       timestamp: r.read_at,
       waterLevel: lv.level,
       source: 'kamera',
+      status: readingStatus(r.water_status, r.kind),
       ...(lv.text ? { text: lv.text } : {}),
     });
   }
@@ -175,6 +176,11 @@ function isStatusLevel(s: string | null): s is StatusLevel {
   return s === 'normal' || s === 'waspada' || s === 'siaga' || s === 'bahaya';
 }
 
+/** Status tercatat; bacaan "di bawah papan" tanpa status tetap Normal (angkanya 100 cm = garis waspada). */
+function readingStatus(s: string | null, kind?: CameraReadingLite['kind']): StatusLevel | undefined {
+  return isStatusLevel(s) ? s : kind === 'below' ? 'normal' : undefined;
+}
+
 const STATUS_TITLES: Record<StatusLevel, string> = {
   normal: 'Siaga 4 - Normal',
   waspada: 'Siaga 3 — Waspada',
@@ -198,7 +204,7 @@ export function mapRowToDevice(
   const camLv = useCam ? cameraLevel(cam!) : null;
   const waterLevel = camLv ? camLv.level : latest ? Math.round(latest.water_level_cm) : 0;
   const srcStatus = useCam ? cam!.water_status : latest?.water_status ?? null;
-  const status: StatusLevel = isStatusLevel(srcStatus) ? srcStatus : getStatusFromLevel(waterLevel, threshold);
+  const status = readingStatus(srcStatus, useCam ? cam!.kind : undefined) ?? getStatusFromLevel(waterLevel, threshold);
   const fallbackCoords = NODE_COORDS[c.device_id] ?? { lat: -6.5, lng: 107.0 };
   const lat =
     c.latitude != null && Number.isFinite(c.latitude) ? Number(c.latitude) : fallbackCoords.lat;

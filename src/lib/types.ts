@@ -61,6 +61,8 @@ export interface WaterReading {
   source?: 'kamera';
   /** Keterangan bila angkanya bukan ukuran pasti, misalnya "< 100 cm". */
   text?: string;
+  /** Status bacaan itu sendiri (bukan diturunkan dari angka: "< 100 cm" tercatat 100 tapi tetap Normal). */
+  status?: StatusLevel;
 }
 
 export interface AlertEvent {

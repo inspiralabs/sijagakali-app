@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLiveData } from '@/lib/liveDataContext';
-import { STATUS_CONFIG, StatusLevel } from '@/lib/types';
+import { STATUS_CONFIG, StatusLevel, getStatusFromLevel } from '@/lib/types';
 import { formatWIB } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +20,8 @@ type Row = {
   deviceName: string;
   status: StatusLevel;
   waterLevel: number;
+  /** "< 100 cm" / "> 470 cm" di luar papan ukur kamera. */
+  text?: string;
   source: 'reading' | 'alert';
   description?: string;
 };
@@ -40,17 +42,14 @@ export default function Logs() {
     devices.forEach(d => {
       const hist = histories[d.id] ?? [];
       hist.forEach((r, i) => {
-        const status =
-          r.waterLevel >= d.threshold.awas ? 'bahaya' :
-          r.waterLevel >= d.threshold.siaga ? 'siaga' :
-          r.waterLevel >= d.threshold.waspada ? 'waspada' : 'normal';
         out.push({
           id: `r_${d.id}_${i}_${r.timestamp}`,
           timestamp: r.timestamp,
           deviceId: d.id,
           deviceName: d.name,
-          status,
+          status: r.status ?? getStatusFromLevel(r.waterLevel, d.threshold),
           waterLevel: r.waterLevel,
+          text: r.text,
           source: 'reading',
         });
       });
@@ -64,6 +63,7 @@ export default function Logs() {
         deviceName: a.deviceName,
         status: a.status,
         waterLevel: dev?.waterLevel ?? 0,
+        text: dev?.waterLevelText,
         source: 'alert',
         description: a.title,
       });
@@ -183,7 +183,7 @@ export default function Logs() {
                         {cfg.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-foreground">{r.waterLevel} cm</td>
+                    <td className="px-4 py-3 font-mono text-foreground">{r.text ?? `${r.waterLevel} cm`}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground hidden md:table-cell">
                       {r.source === 'alert' ? 'Peringatan' : 'Sensor'}
                     </td>

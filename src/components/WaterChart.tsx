@@ -9,7 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Droplets } from 'lucide-react';
-import { Device, STATUS_CONFIG, WaterReading, getStatusFromLevel } from '@/lib/types';
+import { Device, STATUS_CONFIG, StatusLevel, WaterReading, getStatusFromLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +46,7 @@ type ChartPoint = {
   time: string;
   timestamp: string;
   level?: number | null;
+  status?: StatusLevel;
   [deviceId: string]: string | number | null | undefined;
 };
 
@@ -127,6 +128,7 @@ export function WaterChart({
         timestamp: reading.timestamp,
         level: reading.waterLevel,
         text: reading.text,
+        status: reading.status,
       }));
     }
 
@@ -190,8 +192,8 @@ export function WaterChart({
     const last = chartData[chartData.length - 1]!;
     const level = last.level;
     if (level == null || !refDevice) return null;
-    const status = getStatusFromLevel(level, refDevice.threshold);
-    return { level, time: last.time, status };
+    const status = last.status ?? getStatusFromLevel(level, refDevice.threshold);
+    return { level, text: typeof last.text === 'string' ? last.text : null, time: last.time, status };
   }, [chartData, isSingleSeries, refDevice]);
 
   const chartConfig = useMemo(() => {
@@ -389,8 +391,12 @@ export function WaterChart({
             {latestSnapshot && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="text-2xl font-bold tabular-nums tracking-tight text-sky-700 dark:text-sky-300">
-                  {latestSnapshot.level}
-                  <span className="ml-0.5 text-sm font-medium text-muted-foreground">cm</span>
+                  {latestSnapshot.text ?? (
+                    <>
+                      {latestSnapshot.level}
+                      <span className="ml-0.5 text-sm font-medium text-muted-foreground">cm</span>
+                    </>
+                  )}
                 </span>
                 <Badge
                   variant="outline"

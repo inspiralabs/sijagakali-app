@@ -99,6 +99,16 @@ describe('sensorSpeaks / chartShowsSensor (kartu dan grafik ikut wasit)', () => 
     };
     const card = mapRowToDevice(config, undefined, { device_id: 'node-001', level_cm: null, ...cam('below', 'normal') });
     expect(card).toMatchObject({ waterLevel: 100, waterLevelText: '< 100 cm', waterSource: 'kamera' });
+    // 100 cm is the waspada line: a below reading without a status is still Normal
+    const noStatus = { device_id: 'node-001', level_cm: null, kind: 'below' as const, water_status: null, read_at: at(0) };
+    expect(mapRowToDevice(config, undefined, noStatus).status).toBe('normal');
+  });
+  it('chart points carry the real status (logs and chart header use it, not the level)', () => {
+    const noStatus = { device_id: 'node-001', level_cm: null, kind: 'below' as const, water_status: null, read_at: at(0) };
+    const h = chartHistory([row(-30, 60, 'normal')], [noStatus, shot(-10, 'above', null, 'bahaya'), shot(-20, 'level', 330, 'siaga')]);
+    expect(h.map((p) => [p.waterLevel, p.status])).toEqual([
+      [60, 'normal'], [330, 'siaga'], [470, 'bahaya'], [100, 'normal'],
+    ]);
   });
   it('limits', () => {
     expect(CAMERA_LEAD_MS).toBe(15 * 60_000);
