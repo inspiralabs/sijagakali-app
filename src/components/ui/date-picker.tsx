@@ -28,6 +28,9 @@ interface DatePickerProps {
   /** Override rentang tahun di dropdown caption. Default: 100 tahun ke belakang s.d. maxDate/minDate. */
   yearRange?: { from: number; to: number };
   className?: string;
+  /** date-fns format for the trigger text. Default: '20 Desember 2026'. */
+  displayFormat?: string;
+  'aria-label'?: string;
 }
 
 export function DatePicker({
@@ -40,6 +43,8 @@ export function DatePicker({
   allowClear = false,
   yearRange,
   className,
+  displayFormat = 'd MMMM yyyy',
+  'aria-label': ariaLabel,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = toDate(value);
@@ -54,10 +59,11 @@ export function DatePicker({
           type="button"
           variant="outline"
           disabled={disabled}
+          aria-label={ariaLabel}
           className={cn('w-full justify-start gap-2 font-normal', !selected && 'text-muted-foreground', className)}
         >
           <CalendarIcon className="h-4 w-4 shrink-0 opacity-60" />
-          {selected ? format(selected, 'd MMMM yyyy', { locale: idLocale }) : placeholder}
+          {selected ? format(selected, displayFormat, { locale: idLocale }) : placeholder}
           {allowClear && selected && (
             <span
               role="button"

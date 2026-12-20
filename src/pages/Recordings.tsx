@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
+import { parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/AppLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,12 +43,14 @@ export function formatSize(bytes: number): string {
 }
 
 /** Plain words for a failed row. Error strings come from sijagakali-api cctv-recorder: 'upload gagal: …' (uploader,
- *  after retries ran out), 'recorder restart' (recover), and 'klip kosong' / 'ffmpeg berhenti' / ffmpeg stderr (failed start). */
+ *  after retries ran out), 'recorder restart' (recover), and 'klip kosong' / 'ffmpeg berhenti' / ffmpeg stderr (failed start).
+ *  ffmpeg decode noise means the stream reached us broken, so the camera itself was connected. */
 export function failureLabel(error: string | null): string {
   const e = error?.trim() ?? '';
   if (!e) return 'gagal';
   if (e.startsWith('upload gagal')) return 'gagal diunggah';
   if (e === 'recorder restart') return 'terputus saat server dimulai ulang';
+  if (/error while decoding|decode of|Invalid data found|corrupt/i.test(e)) return 'video dari kamera terputus-putus';
   return 'kamera tidak tersambung';
 }
 
@@ -215,7 +218,14 @@ export default function Recordings() {
               {devices.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Tanggal" className="h-9 text-sm" />
+          <DatePicker
+            value={day}
+            onChange={(v) => v && setDay(v)}
+            maxDate={parseISO(todayWIB())}
+            displayFormat="EEE, d MMM yyyy"
+            aria-label="Tanggal"
+            className="h-9 px-3 text-sm"
+          />
         </div>
       </Card>
 
