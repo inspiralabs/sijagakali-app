@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Server, Bell, FileText, Users, HeartHandshake, Film } from 'lucide-react';
+import { LayoutDashboard, Server, Bell, FileText, Users, HeartHandshake, Film, Handshake } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/banjir/warga', label: 'Warga', icon: HeartHandshake },
   { to: '/alerts', label: 'Alert', icon: Bell },
   { to: '/logs', label: 'Logs', icon: FileText },
+  { to: '/akses-mitra', label: 'Mitra', icon: Handshake },
   { to: '/admin/users', label: 'Admin', icon: Users },
 ];
 

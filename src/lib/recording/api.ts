@@ -102,7 +102,7 @@ export async function fetchRecordings(
   }));
 }
 
-async function call<T>(token: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function call<T>(token: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: init.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

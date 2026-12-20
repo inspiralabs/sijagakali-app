@@ -1,4 +1,4 @@
-import { LayoutDashboard, Server, Bell, FileText, LogOut, Users, HeartHandshake, ChevronDown, Film } from 'lucide-react';
+import { LayoutDashboard, Server, Bell, FileText, LogOut, Users, HeartHandshake, ChevronDown, Film, Handshake } from 'lucide-react';
 import { AppBrandLogo } from '@/components/AppBrandLogo';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -28,6 +28,7 @@ const items = [
   { title: 'Rekaman', url: '/recordings', icon: Film },
   { title: 'Peringatan', url: '/alerts', icon: Bell },
   { title: 'Logs', url: '/logs', icon: FileText },
+  { title: 'Akses Mitra', url: '/akses-mitra', icon: Handshake },
   { title: 'Manajemen Admin', url: '/admin/users', icon: Users },
 ];
 
