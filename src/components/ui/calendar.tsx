@@ -66,6 +66,8 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         day_disabled: "text-muted-foreground opacity-50",
         day_range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
+        // react-day-picker keeps a screen-reader copy of the caption next to the dropdowns; hide it visually.
+        vhidden: "sr-only",
         ...classNames,
       }}
       components={{

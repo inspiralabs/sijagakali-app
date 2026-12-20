@@ -6,6 +6,7 @@ const API_BASE = import.meta.env.VITE_SIJAGAKALIAPI_URL ?? '';
 const REC_COLUMNS =
   'rec_enabled, rec_human_enabled, rec_human_post_sec, rec_waspada_clip_min, rec_waspada_every_min, ' +
   'rec_siaga_clip_min, rec_siaga_every_min, rec_bahaya_clip_min, rec_bahaya_every_min, ' +
+  'rec_waspada_enabled, rec_siaga_enabled, rec_bahaya_enabled, ' +
   'rec_flood_daily_cap_mb, rec_quota_reserve_mb, cctv_bitrate_kbps';
 
 type Row = Record<string, unknown>;
@@ -36,6 +37,9 @@ export async function fetchRecConfig(
     recSiagaEveryMin: num(r.rec_siaga_every_min),
     recBahayaClipMin: num(r.rec_bahaya_clip_min),
     recBahayaEveryMin: num(r.rec_bahaya_every_min),
+    recWaspadaEnabled: r.rec_waspada_enabled !== false, // null/kosong = nyala
+    recSiagaEnabled: r.rec_siaga_enabled !== false,
+    recBahayaEnabled: r.rec_bahaya_enabled !== false,
     recFloodDailyCapMb: num(r.rec_flood_daily_cap_mb),
     recQuotaReserveMb: num(r.rec_quota_reserve_mb),
     cctvBitrateKbps: num(r.cctv_bitrate_kbps),
@@ -123,6 +127,9 @@ export async function saveRecSettings(token: string, deviceId: string, slug: str
       rec_siaga_every_min: cfg.recSiagaEveryMin,
       rec_bahaya_clip_min: cfg.recBahayaClipMin,
       rec_bahaya_every_min: cfg.recBahayaEveryMin,
+      rec_waspada_enabled: cfg.recWaspadaEnabled,
+      rec_siaga_enabled: cfg.recSiagaEnabled,
+      rec_bahaya_enabled: cfg.recBahayaEnabled,
       rec_flood_daily_cap_mb: cfg.recFloodDailyCapMb,
       rec_quota_reserve_mb: cfg.recQuotaReserveMb,
       cctv_bitrate_kbps: cfg.cctvBitrateKbps,

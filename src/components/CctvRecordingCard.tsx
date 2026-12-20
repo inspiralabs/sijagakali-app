@@ -25,7 +25,7 @@ import { daysLeft, floodDayMB, quotaPaused, remainingQuotaMb } from '@/lib/recor
 import type { RecConfig, SiteQuota } from '@/lib/recording/types';
 
 type FloodStatus = 'waspada' | 'siaga' | 'bahaya';
-type Pattern = { clipMin: number; everyMin: number; continuous: boolean };
+type Pattern = { on: boolean; clipMin: number; everyMin: number; continuous: boolean };
 type Form = {
   enabled: boolean;
   humanOn: boolean;
@@ -43,7 +43,7 @@ const STATUS: Record<FloodStatus, { label: string; text: string; dot: string }> 
   bahaya: { label: 'Bahaya', text: 'text-status-bahaya', dot: 'bg-status-bahaya' },
 };
 const STATUSES: FloodStatus[] = ['waspada', 'siaga', 'bahaya'];
-const ROW = 'sm:grid-cols-[5.5rem_1fr_3rem_4.5rem] sm:gap-3'; // kolom tabel status air (desktop)
+const ROW = 'sm:grid-cols-[9rem_1fr_3rem_4.5rem] sm:gap-3'; // kolom tabel status air (desktop)
 // ponytail: pemakaian lokasi tanpa rekaman (sensor, snapshot, live), terukur ±0,75 GB/hari; knob kalibrasi, ubah bila pola berubah.
 const BASE_DAY_GB = 0.75;
 const POST_OPTIONS = [
@@ -59,7 +59,8 @@ const gb = (mb: number) => `${fmt(mb / 1000)} GB`;
 const n0 = (v: number) => (Number.isNaN(v) ? 0 : v);
 
 function toForm(c: RecConfig): Form {
-  const pat = (clipMin: number, everyMin: number): Pattern => ({
+  const pat = (on: boolean, clipMin: number, everyMin: number): Pattern => ({
+    on,
     clipMin,
     everyMin: everyMin === 0 ? 5 : everyMin, // 0 = rekam terus; angka cadangan bila saklar dimatikan
     continuous: everyMin === 0,
@@ -69,9 +70,9 @@ function toForm(c: RecConfig): Form {
     humanOn: c.recHumanEnabled,
     humanPostSec: c.recHumanPostSec,
     patterns: {
-      waspada: pat(c.recWaspadaClipMin, c.recWaspadaEveryMin),
-      siaga: pat(c.recSiagaClipMin, c.recSiagaEveryMin),
-      bahaya: pat(c.recBahayaClipMin, c.recBahayaEveryMin),
+      waspada: pat(c.recWaspadaEnabled, c.recWaspadaClipMin, c.recWaspadaEveryMin),
+      siaga: pat(c.recSiagaEnabled, c.recSiagaClipMin, c.recSiagaEveryMin),
+      bahaya: pat(c.recBahayaEnabled, c.recBahayaClipMin, c.recBahayaEveryMin),
     },
     capGb: c.recFloodDailyCapMb / 1000,
     reserveMb: c.recQuotaReserveMb,
@@ -92,6 +93,9 @@ function toConfig(f: Form): RecConfig {
     recSiagaEveryMin: every(siaga),
     recBahayaClipMin: n0(bahaya.clipMin),
     recBahayaEveryMin: every(bahaya),
+    recWaspadaEnabled: waspada.on,
+    recSiagaEnabled: siaga.on,
+    recBahayaEnabled: bahaya.on,
     recFloodDailyCapMb: Math.round(n0(f.capGb) * 1000),
     recQuotaReserveMb: f.reserveMb,
     cctvBitrateKbps: n0(f.kbps),
@@ -123,12 +127,12 @@ function validate(f: Form): string | null {
   return null;
 }
 
-function Num({ value, onChange, min, max, step, label, className = 'w-16' }: {
-  value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; className?: string;
+function Num({ value, onChange, min, max, step, label, className = 'w-16', disabled }: {
+  value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; className?: string; disabled?: boolean;
 }) {
   return (
     <Input
-      type="number" inputMode="decimal" min={min} max={max} step={step} aria-label={label}
+      type="number" inputMode="decimal" min={min} max={max} step={step} aria-label={label} disabled={disabled}
       value={Number.isNaN(value) ? '' : value}
       onChange={(e) => onChange(e.target.valueAsNumber)}
       className={`h-10 text-center text-base tabular-nums ${className}`}
@@ -210,11 +214,11 @@ export function CctvRecordingCard({ deviceId, deploymentSlug }: { deviceId: stri
   const setPattern = (s: FloodStatus, p: Partial<Pattern>) =>
     patch({ patterns: { ...form.patterns, [s]: { ...form.patterns[s], ...p } } });
 
-  // Untuk estimasi: every 0 = rekam terus; Waspada selalu berkala (min 1).
+  // Untuk estimasi: every 0 = rekam terus; Waspada selalu berkala (min 1); status mati = tanpa rekaman.
   const pattern = (s: FloodStatus) => {
     const p = form.patterns[s];
     const every = p.continuous ? 0 : n0(p.everyMin);
-    return { clipMin: n0(p.clipMin), everyMin: s === 'waspada' ? Math.max(1, every) : every };
+    return { clipMin: p.on ? n0(p.clipMin) : 0, everyMin: s === 'waspada' ? Math.max(1, every) : every };
   };
   const dayMb = (s: FloodStatus) => floodDayMB(pattern(s), pattern('waspada'), n0(form.capGb) * 1000, n0(form.kbps));
 
@@ -362,31 +366,35 @@ export function CctvRecordingCard({ deviceId, deploymentSlug }: { deviceId: stri
         <Section title="Saat air naik">
           <div className="space-y-4 text-sm sm:space-y-3">
             <div className={`hidden text-muted-foreground sm:grid ${ROW}`}>
-              <span>Status</span><span>Pola rekam</span><span>Terus</span><span className="text-right">Per hari</span>
+              <span>Aktif / Status</span><span>Pola rekam</span><span>Terus</span><span className="text-right">Per hari</span>
             </div>
             {STATUSES.map((s) => {
               const p = form.patterns[s];
+              const off = p.on ? '' : 'opacity-50';
               return (
                 <div key={s} className={`grid grid-cols-[1fr_auto] items-center gap-2 ${ROW}`}>
-                  <span className={`order-1 inline-flex items-center gap-1.5 font-semibold sm:order-none ${STATUS[s].text}`}>
-                    <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
-                    {STATUS[s].label}
+                  <span className={`order-1 inline-flex items-center gap-2 font-semibold sm:order-none ${STATUS[s].text}`}>
+                    <Switch checked={p.on} onCheckedChange={(on) => setPattern(s, { on })} aria-label={`Rekam saat ${STATUS[s].label}`} />
+                    <span className={`inline-flex items-center gap-1.5 ${off}`}>
+                      <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
+                      {STATUS[s].label}
+                    </span>
                   </span>
                   {p.continuous ? (
-                    <span className="hidden h-10 items-center text-foreground sm:flex">Rekam terus-menerus</span>
+                    <span className={`hidden h-10 items-center text-foreground sm:flex ${off}`}>Rekam terus-menerus</span>
                   ) : (
-                    <span className="order-3 col-span-2 flex flex-wrap items-center gap-2 text-foreground sm:order-none sm:col-span-1">
+                    <span className={`order-3 col-span-2 flex flex-wrap items-center gap-2 text-foreground sm:order-none sm:col-span-1 ${off}`}>
                       Rekam
-                      <Num value={p.clipMin} onChange={(v) => setPattern(s, { clipMin: v })} min={0} max={60} label={`Lama rekam ${STATUS[s].label} (menit)`} className="w-14" />
+                      <Num value={p.clipMin} onChange={(v) => setPattern(s, { clipMin: v })} min={0} max={60} label={`Lama rekam ${STATUS[s].label} (menit)`} className="w-14" disabled={!p.on} />
                       menit, setiap
-                      <Num value={p.everyMin} onChange={(v) => setPattern(s, { everyMin: v })} min={1} max={240} label={`Jarak rekam ${STATUS[s].label} (menit)`} className="w-16" />
+                      <Num value={p.everyMin} onChange={(v) => setPattern(s, { everyMin: v })} min={1} max={240} label={`Jarak rekam ${STATUS[s].label} (menit)`} className="w-16" disabled={!p.on} />
                       menit
                     </span>
                   )}
-                  <span className="order-4 col-span-2 sm:order-none sm:col-span-1">
+                  <span className={`order-4 col-span-2 sm:order-none sm:col-span-1 ${off}`}>
                     {s !== 'waspada' && (
-                      <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
-                        <Switch checked={p.continuous} onCheckedChange={(continuous) =>
+                      <label className={`flex items-center gap-2 text-muted-foreground ${p.on ? 'cursor-pointer' : ''}`}>
+                        <Switch checked={p.continuous} disabled={!p.on} onCheckedChange={(continuous) =>
                           setPattern(s, continuous && !(p.clipMin > 0) ? { continuous, clipMin: 2 } : { continuous })
                         } aria-label={`${STATUS[s].label}: rekam terus`} />
                         <span className="sm:hidden">Rekam terus</span>
@@ -394,7 +402,7 @@ export function CctvRecordingCard({ deviceId, deploymentSlug }: { deviceId: stri
                     )}
                   </span>
                   <span className="order-2 whitespace-nowrap text-right tabular-nums text-muted-foreground sm:order-none">
-                    ±{gb(dayMb(s))}<span className="sm:hidden">/hari</span>
+                    {p.on ? <>±{gb(dayMb(s))}<span className="sm:hidden">/hari</span></> : 'mati'}
                   </span>
                 </div>
               );

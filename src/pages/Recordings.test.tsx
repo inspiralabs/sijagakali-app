@@ -67,6 +67,13 @@ describe('failure labels', () => {
     expect(failureLabel('  ')).toBe('gagal');
   });
 
+  it('broken video from the site is not a disconnected camera', () => {
+    const real = '[h264 @ 0x5a88795ae400] cabac decode of qscale diff failed at 25 22\n[h264 @ 0x5a88795ae400] error while decoding MB 25 22';
+    expect(failureLabel(real)).toBe('video dari kamera terputus-putus');
+    expect(failureLabel('rtsp://cam: Invalid data found when processing input')).toBe('video dari kamera terputus-putus');
+    expect(failureLabel('[h264 @ 0x1] corrupt input packet')).toBe('video dari kamera terputus-putus');
+  });
+
   it('groups consecutive failures with the same label only', () => {
     const f = (id: string, error: string) => rec({ id, status: 'failed', error });
     const g = groupRows([f('1', 'ffmpeg berhenti'), f('2', 'klip kosong'), rec({ id: '3' }), f('4', 'ffmpeg berhenti'), f('5', 'upload gagal: x')]);
@@ -205,6 +212,37 @@ describe('Recordings page', () => {
     render(<Recordings />);
     expect(await screen.findByText('Gagal memuat rekaman.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeInTheDocument();
+  });
+});
+
+describe('tanggal (kalender)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T05:00:00Z')); // 12.00 WIB, Minggu
+    mocks.fetchRecordings.mockReset().mockResolvedValue([]);
+    mocks.supabase.current = {};
+    mocks.live.devices = [{ id: 'dev1', name: 'Kali Bojong', deploymentSlug: 'bojong' }];
+    mocks.live.devicesLoaded = true;
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('shows today in Indonesian on the trigger', async () => {
+    render(<Recordings />);
+    expect(await screen.findByRole('button', { name: 'Tanggal' })).toHaveTextContent('Min, 20 Des 2026');
+    await waitFor(() => expect(mocks.fetchRecordings).toHaveBeenCalledWith(expect.anything(), 'bojong', 'dev1', '2026-12-20'));
+  });
+
+  it('picking a day loads that day and future days are disabled', async () => {
+    render(<Recordings />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tanggal' }));
+    expect(await screen.findByRole('gridcell', { name: '21' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('gridcell', { name: '18' }));
+    await waitFor(() => expect(mocks.fetchRecordings).toHaveBeenLastCalledWith(expect.anything(), 'bojong', 'dev1', '2026-12-18'));
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Tanggal' })).toHaveTextContent('Jum, 18 Des 2026');
   });
 });
 
