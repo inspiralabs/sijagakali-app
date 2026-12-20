@@ -41,6 +41,9 @@ const AuthContext = createContext<AuthState>({
 function SupabaseAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Hasil cek baris `admins` milik user; null selama belum selesai. */
+  const [adminCheck, setAdminCheck] = useState<{ userId: string; isAdmin: boolean } | null>(null);
+  const userId = session?.user.id ?? null;
 
   useEffect(() => {
     const supabase = getSupabase()!;
@@ -58,6 +61,31 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
 
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // RLS: user hanya bisa membaca baris admins miliknya sendiri. Gagal baca = bukan admin.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    getSupabase()!
+      .from('admins')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(
+        ({ data, error }) => {
+          if (!cancelled) setAdminCheck({ userId, isAdmin: !error && data?.id === userId });
+        },
+        () => {
+          if (!cancelled) setAdminCheck({ userId, isAdmin: false });
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const roleChecked = !userId || adminCheck?.userId === userId;
+  const isAdmin = !!userId && roleChecked && adminCheck!.isAdmin;
 
   const login = useCallback(
     async (
@@ -84,11 +112,12 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{
-      isLoggedIn: !!session,
-      role: session ? 'admin' : 'public',
+      // Sesi tanpa baris admins diperlakukan sama seperti belum login.
+      isLoggedIn: isAdmin,
+      role: isAdmin ? 'admin' : 'public',
       user: session?.user ?? null,
       accessToken: session?.access_token ?? null,
-      loading,
+      loading: loading || !roleChecked,
       login,
       logout,
     }}>

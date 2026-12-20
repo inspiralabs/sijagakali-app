@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { getSignedUrl } from '@/lib/sijagakali/signedUrlCache';
+import { safeEmbedUrl, LIVE_IFRAME_SANDBOX } from '@/lib/sijagakali/safeUrl';
 import { getMonitoringGridClass } from '@/lib/monitoringLayout';
 import { formatWIB, cn } from '@/lib/utils';
 import { HlsPlayer } from '@/components/HlsPlayer';
@@ -98,9 +99,10 @@ function CctvTile({
     });
   };
 
-  const hasStream = !!(device.cctvUrl && String(device.cctvUrl).trim());
-  const isHls = hasStream && /\.m3u8/i.test(device.cctvUrl!);
-  const isIframe = hasStream && !/\.mp4|\.m3u8/i.test(device.cctvUrl!);
+  const liveUrl = safeEmbedUrl(device.cctvUrl);
+  const hasStream = !!liveUrl;
+  const isHls = !!liveUrl && /\.m3u8/i.test(liveUrl);
+  const isIframe = !!liveUrl && !/\.mp4|\.m3u8/i.test(liveUrl);
 
   const canExpandSnapshot = !!device.cctvImagePath;
   const canExpandLive = hasStream;
@@ -192,23 +194,25 @@ function CctvTile({
         </div>
       ) : isHls ? (
         <HlsPlayer
-          src={device.cctvUrl!}
+          src={liveUrl!}
           poster={imgSrc}
           className={forDialog ? 'absolute inset-0 bg-black' : 'relative h-full w-full bg-black'}
         />
       ) : isIframe ? (
         <iframe
-          src={device.cctvUrl}
+          src={liveUrl!}
           title={`Live CCTV ${device.name}`}
           className={forDialog ? 'absolute inset-0 h-full w-full border-0' : 'h-full w-full border-0'}
           allow="autoplay; fullscreen"
           allowFullScreen
+          sandbox={LIVE_IFRAME_SANDBOX}
+          referrerPolicy="no-referrer"
         />
       ) : (
         forDialog ? (
           <div className="absolute inset-0 flex items-center justify-center bg-black">
             <video
-              src={device.cctvUrl}
+              src={liveUrl!}
               className="max-h-full max-w-full object-contain"
               autoPlay
               muted
@@ -218,7 +222,7 @@ function CctvTile({
           </div>
         ) : (
           <video
-            src={device.cctvUrl}
+            src={liveUrl!}
             className="h-full w-full object-cover"
             autoPlay
             muted

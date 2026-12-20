@@ -4,6 +4,8 @@
  * Service role TIDAK diekspos ke browser; semua lewat endpoint ini.
  */
 
+import { getSupabase } from '@/lib/supabase';
+
 const API_BASE = (import.meta.env.VITE_SIJAGAKALIAPI_URL ?? '').replace(/\/$/, '');
 
 interface CachedUrl {
@@ -30,8 +32,11 @@ export async function getSignedUrl(path: string): Promise<string | null> {
   }
 
   try {
+    // Admin yang login boleh menandatangani foto apa pun; tanpa token hanya foto terbit.
+    const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
     const resp = await fetch(
-      `${API_BASE}/api/cctv/signed-url?path=${encodeURIComponent(path)}&expiresIn=${SIGNED_URL_EXPIRES_SEC}`
+      `${API_BASE}/api/cctv/signed-url?path=${encodeURIComponent(path)}&expiresIn=${SIGNED_URL_EXPIRES_SEC}`,
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
     );
     if (!resp.ok) return null;
 
