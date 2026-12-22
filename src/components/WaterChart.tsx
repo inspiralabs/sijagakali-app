@@ -11,6 +11,7 @@ import {
 import { Droplets } from 'lucide-react';
 import { Device, STATUS_CONFIG, StatusLevel, WaterReading, getStatusFromLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { bbwsHistory, type BbwsRow } from '@/lib/sijagakali/fetchDashboard';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -39,10 +40,40 @@ const DEVICE_COLORS = [
   'hsl(160 70% 42%)',
 ];
 
+/** Garis BBWS (pos AWLR Cileungsi), oranye putus-putus supaya beda dari garis air kita. */
+const BBWS_COLOR = 'hsl(24 95% 50%)';
+/** Titik BBWS yang jatuh sekitar satu titik kita (separuh jarak 5 menit) ikut baris yang sama, supaya tooltip memuat keduanya. */
+const BBWS_MERGE_MS = 150_000;
+
+/** Tambahkan deret BBWS (cm) ke titik grafik: gabung ke titik terdekat, kalau tidak ada buat baris baru. Hasil urut waktu. */
+export function mergeBbws(
+  points: ChartPoint[],
+  series: { timestamp: string; level: number }[]
+): ChartPoint[] {
+  if (!series.length) return points;
+  const out = points.map((p) => ({ ...p }));
+  const extra: ChartPoint[] = [];
+  for (const b of series) {
+    const t = Date.parse(b.timestamp);
+    let best: ChartPoint | undefined;
+    let bestGap = BBWS_MERGE_MS + 1;
+    for (const p of out) {
+      const gap = Math.abs(Date.parse(p.timestamp) - t);
+      if (p.bbws == null && gap < bestGap) {
+        best = p;
+        bestGap = gap;
+      }
+    }
+    if (best) best.bbws = b.level;
+    else extra.push({ time: formatWibTime(b.timestamp), timestamp: b.timestamp, bbws: b.level });
+  }
+  return [...out, ...extra].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+}
+
 /** Kurva halus seperti gelombang air */
 const WAVE_CURVE = 'basis' as const;
 
-type ChartPoint = {
+export type ChartPoint = {
   time: string;
   timestamp: string;
   level?: number | null;
@@ -95,6 +126,8 @@ function ThresholdStrip({ device, yMax }: { device: Device; yMax: number }) {
 interface WaterChartProps {
   devices: Device[];
   histories?: Record<string, WaterReading[]>;
+  /** Data BBWS per perangkat (terbaru dulu); digambar sebagai garis "BBWS". */
+  bbws?: Record<string, BbwsRow[]>;
   className?: string;
   fixedDeviceId?: string;
   hideSelector?: boolean;
@@ -107,6 +140,7 @@ interface WaterChartProps {
 export function WaterChart({
   devices,
   histories,
+  bbws,
   className,
   fixedDeviceId,
   hideSelector = false,
@@ -118,7 +152,7 @@ export function WaterChart({
   const [selectedDevice, setSelectedDevice] = useState<string>(fixedDeviceId ?? 'all');
   const waterGradientId = useId().replace(/:/g, '');
 
-  const chartData = useMemo((): ChartPoint[] => {
+  const baseData = useMemo((): ChartPoint[] => {
     if (!histories || !devices.length) return [];
 
     if (fixedDeviceId) {
@@ -159,6 +193,10 @@ export function WaterChart({
       ? devices[0]
       : devices.find((d) => d.id === effectiveSelection) || devices[0];
 
+  const bbwsSeries = useMemo(() => bbwsHistory(refDevice ? bbws?.[refDevice.id] : undefined), [bbws, refDevice]);
+  const chartData = useMemo(() => mergeBbws(baseData, bbwsSeries), [baseData, bbwsSeries]);
+  const hasBbws = bbwsSeries.length > 0;
+
   const nowMarker = useMemo(() => {
     if (!chartData.length) return null;
     const now = Date.now();
@@ -173,6 +211,7 @@ export function WaterChart({
   const yMax = useMemo(() => {
     let max = 0;
     for (const point of chartData) {
+      max = Math.max(max, Number(point.bbws) || 0);
       if (isSingleSeries) {
         max = Math.max(max, Number(point.level) || 0);
       } else {
@@ -189,7 +228,8 @@ export function WaterChart({
 
   const latestSnapshot = useMemo(() => {
     if (!chartData.length || !isSingleSeries) return null;
-    const last = chartData[chartData.length - 1]!;
+    const last = [...chartData].reverse().find((p) => p.level != null);
+    if (!last) return null;
     const level = last.level;
     if (level == null || !refDevice) return null;
     const status = last.status ?? getStatusFromLevel(level, refDevice.threshold);
@@ -211,8 +251,9 @@ export function WaterChart({
         };
       });
     }
+    if (hasBbws) config.bbws = { label: 'BBWS', color: BBWS_COLOR };
     return config;
-  }, [devices, isSingleSeries, refDevice]);
+  }, [hasBbws, devices, isSingleSeries, refDevice]);
 
   const isEmpty = chartData.length === 0;
   const heightPx = chartHeight;
@@ -271,6 +312,13 @@ export function WaterChart({
             indicator={isSingleSeries ? 'line' : 'dot'}
             formatter={(value, _name, item) => {
               const p = (item?.payload ?? {}) as Record<string, unknown>;
+              if (item?.dataKey === 'bbws') {
+                return (
+                  <span className="font-mono text-sm font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+                    BBWS {value} cm
+                  </span>
+                );
+              }
               const text = (p[`${String(item?.dataKey)}__text`] ?? p.text) as string | null | undefined;
               return (
                 <span className="font-mono text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-300">
@@ -284,7 +332,7 @@ export function WaterChart({
           />
         }
       />
-      {!hideLegend && !fixedDeviceId && !isSingleSeries && (
+      {!hideLegend && (hasBbws || (!fixedDeviceId && !isSingleSeries)) && (
         <ChartLegend content={<ChartLegendContent />} />
       )}
 
@@ -370,6 +418,20 @@ export function WaterChart({
             connectNulls
           />
         ))
+      )}
+      {hasBbws && (
+        <Line
+          type="linear"
+          dataKey="bbws"
+          name="BBWS"
+          stroke={BBWS_COLOR}
+          strokeWidth={2}
+          strokeDasharray="5 3"
+          dot={false}
+          activeDot={{ r: 5, fill: BBWS_COLOR, stroke: 'hsl(var(--background))', strokeWidth: 2 }}
+          isAnimationActive={false}
+          connectNulls
+        />
       )}
     </ComposedChart>
   );

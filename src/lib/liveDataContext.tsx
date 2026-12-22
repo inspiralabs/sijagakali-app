@@ -24,7 +24,7 @@ import { useAuth } from './authContext';
 import { useSiren } from './sirenContext';
 import { getDefaultDeploymentSlug } from './sijagakaliEnv';
 import { getSupabase } from './supabase';
-import { fetchDashboardSnapshot, fetchAlertHistory } from './sijagakali/fetchDashboard';
+import { fetchDashboardSnapshot, fetchAlertHistory, type BbwsRow } from './sijagakali/fetchDashboard';
 import { getSignedUrl } from './sijagakali/signedUrlCache';
 
 export type LiveDataSource = 'supabase';
@@ -33,6 +33,8 @@ interface LiveDataCtx {
   devices: Device[];
   alerts: AlertEvent[];
   histories: Record<string, WaterReading[]>;
+  /** Data BBWS per perangkat (terbaru dulu), dimuat ulang tiap menit bersama snapshot. */
+  bbws: Record<string, BbwsRow[]>;
   /** Waktu data sensor terbaru dari semua perangkat (bukan waktu halaman dimuat); null = belum ada data. */
   lastUpdated: string | null;
   dataSource: LiveDataSource;
@@ -51,6 +53,7 @@ const Ctx = createContext<LiveDataCtx>({
   devices: [],
   alerts: [],
   histories: {},
+  bbws: {},
   lastUpdated: null,
   dataSource: 'supabase',
   supabaseError: null,
@@ -97,6 +100,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
   const [devices, setDevices] = useState<Device[]>([]);
   const [alerts, setAlerts] = useState<AlertEvent[]>([]);
   const [histories, setHistories] = useState<Record<string, WaterReading[]>>({});
+  const [bbws, setBbws] = useState<Record<string, BbwsRow[]>>({});
   const lastUpdated = useMemo(
     () =>
       devices.reduce<string | null>(
@@ -123,10 +127,11 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
       fetchDashboardSnapshot(supabase, deploymentSlug),
       fetchAlertHistory(supabase, deploymentSlug),
     ])
-      .then(([{ devices: d, histories: h }, alertHistory]) => {
+      .then(([{ devices: d, histories: h, bbws: b }, alertHistory]) => {
         if (cancelled) return;
         setDevices(d);
         setHistories(h);
+        setBbws(b);
         setAlerts(alertHistory);
         setSupabaseError(null);
         setDevicesLoaded(true);
@@ -176,12 +181,13 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
               const supa = getSupabase();
               if (!supa) return;
               try {
-                const [{ devices: d, histories: h }, alertHistory] = await Promise.all([
+                const [{ devices: d, histories: h, bbws: b }, alertHistory] = await Promise.all([
                   fetchDashboardSnapshot(supa, slugRef.current),
                   fetchAlertHistory(supa, slugRef.current),
                 ]);
                 setDevices(d);
                 setHistories(h);
+                setBbws(b);
                 setAlerts(alertHistory);
                 setSupabaseError(null);
               } catch (e: unknown) {
@@ -345,12 +351,13 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
     const supabase = getSupabase();
     if (!supabase) return;
     try {
-      const [{ devices: d, histories: h }, alertHistory] = await Promise.all([
+      const [{ devices: d, histories: h, bbws: b }, alertHistory] = await Promise.all([
         fetchDashboardSnapshot(supabase, slugRef.current),
         fetchAlertHistory(supabase, slugRef.current),
       ]);
       setDevices(d);
       setHistories(h);
+      setBbws(b);
       setAlerts(alertHistory);
       setSupabaseError(null);
     } catch (e: unknown) {
@@ -362,7 +369,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
     }
   }, [authLoading]);
 
-  // camera_readings (kamera AI) tidak lewat Realtime: muat ulang tiap menit.
+  // camera_readings (kamera AI) dan bbws_readings tidak lewat Realtime: muat ulang tiap menit.
   useEffect(() => {
     const t = setInterval(() => void refreshDashboard(true), 60_000);
     return () => clearInterval(t);
@@ -409,6 +416,7 @@ function SupabaseLiveDataProvider({ children }: { children: ReactNode }) {
         devices,
         alerts,
         histories,
+        bbws,
         lastUpdated,
         dataSource: 'supabase',
         supabaseError,

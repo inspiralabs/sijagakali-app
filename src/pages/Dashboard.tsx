@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { SummaryCards } from '@/components/SummaryCards';
 import { DeviceCard } from '@/components/DeviceCard';
 import { WaterChart } from '@/components/WaterChart';
+import { BbwsCard } from '@/components/BbwsCard';
 import { AlertLog } from '@/components/AlertLog';
 import { AppLayout } from '@/components/AppLayout';
 import { CctvPanel } from '@/components/CctvPanel';
@@ -12,7 +13,7 @@ import { useWeatherBatch } from '@/lib/sijagakali/useWeatherData';
 import { getDefaultDeploymentSlug } from '@/lib/sijagakaliEnv';
 
 export default function Dashboard() {
-  const { devices, alerts, histories } = useLiveData();
+  const { devices, alerts, histories, bbws } = useLiveData();
   const gridClass = useMemo(() => getMonitoringGridClass(devices.length), [devices.length]);
   const deploymentSlug = getDefaultDeploymentSlug();
   const weatherBatch = useWeatherBatch(deploymentSlug);
@@ -55,6 +56,10 @@ export default function Dashboard() {
           histories={histories}
         />
 
+        {devices.map((d) => (
+          <BbwsCard key={d.id} rows={bbws[d.id]} />
+        ))}
+
         <section
           className="rounded-2xl border border-border/70 bg-card/30 p-4 shadow-sm ring-1 ring-black/[0.03] dark:bg-card/20 dark:ring-white/[0.05] sm:p-5"
           aria-labelledby="tren-peringatan-heading"
@@ -74,7 +79,7 @@ export default function Dashboard() {
           </div>
           <div className="grid gap-6 lg:grid-cols-[7fr_3fr] lg:items-stretch lg:gap-6 xl:gap-8">
             <div className="min-h-0 min-w-0 lg:min-h-[22rem]">
-              <WaterChart devices={devices} histories={histories} className="h-full" />
+              <WaterChart devices={devices} histories={histories} bbws={bbws} className="h-full" />
             </div>
             <div className="min-h-0 min-w-0 lg:min-h-[22rem]">
               <AlertLog alerts={alerts.slice(0, 30)} className="h-full" />

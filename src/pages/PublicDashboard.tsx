@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { DeviceCard } from '@/components/DeviceCard';
 import { WaterChart } from '@/components/WaterChart';
+import { BbwsCard } from '@/components/BbwsCard';
 import { AlertLog } from '@/components/AlertLog';
 import { SummaryCards } from '@/components/SummaryCards';
 import { DangerAlarm } from '@/components/DangerAlarm';
@@ -20,7 +21,7 @@ import { useWeatherBatch } from '@/lib/sijagakali/useWeatherData';
 import { getDefaultDeploymentSlug } from '@/lib/sijagakaliEnv';
 
 export default function PublicDashboard() {
-  const { devices, alerts, histories, lastUpdated, supabaseError } = useLiveData();
+  const { devices, alerts, histories, bbws, lastUpdated, supabaseError } = useLiveData();
   const { theme, toggle } = useTheme();
   const { enabled, muted, setMuted } = useSiren();
 
@@ -191,6 +192,10 @@ export default function PublicDashboard() {
           publicView
         />
 
+        {devices.map((d) => (
+          <BbwsCard key={d.id} rows={bbws[d.id]} />
+        ))}
+
         <section
           className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/50 p-4 shadow-sm ring-1 ring-black/[0.03] dark:bg-card/40 dark:ring-white/[0.06] sm:p-5"
           aria-labelledby="public-tren-peringatan-heading"
@@ -209,7 +214,7 @@ export default function PublicDashboard() {
           </div>
           <div className="relative grid gap-6 lg:grid-cols-[7fr_3fr] lg:items-stretch lg:gap-6 xl:gap-8">
             <div className="min-h-0 min-w-0 lg:min-h-[22rem]">
-              <WaterChart devices={devices} histories={histories} className="h-full" />
+              <WaterChart devices={devices} histories={histories} bbws={bbws} className="h-full" />
             </div>
             <div className="min-h-0 min-w-0 lg:min-h-[22rem]">
               <AlertLog alerts={alerts.slice(0, 30)} className="h-full" />

@@ -50,6 +50,9 @@ type SensorReadingLite = {
   cctv_captured_at: string | null;
 };
 
+/** Baris `bbws_readings` (pos AWLR Cileungsi, BBWS Ciliwung Cisadane), sudah dalam cm lokal. */
+export type BbwsRow = { device_id: string; reading_at: string; level_cm: number };
+
 type CameraReadingLite = {
   device_id: string;
   read_at: string;
@@ -157,6 +160,29 @@ export function chartHistory(
   return out.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 }
 
+/** BBWS lapor tiap 5 menit; lebih tua dari ini dianggap basi. */
+export const BBWS_STALE_MS = 30 * 60_000;
+
+/** Air di bawah angka 0 tiang tampil 0 cm: publik tidak melihat tanda minus. */
+const bbwsCm = (cm: number) => Math.max(0, Math.round(cm));
+
+/** Nilai kartu Data BBWS dari baris terbaru (masukan: terbaru dulu). null = belum ada data. */
+export function bbwsCard(rows: BbwsRow[] | undefined, now = Date.now()): { levelCm: number; at: string; stale: boolean } | null {
+  const r = rows?.[0];
+  if (!r) return null;
+  return { levelCm: bbwsCm(r.level_cm), at: r.reading_at, stale: now - Date.parse(r.reading_at) > BBWS_STALE_MS };
+}
+
+/** Deret BBWS untuk grafik (cm, urut waktu), 24 jam sampai bacaan BBWS terbaru. */
+export function bbwsHistory(rows: BbwsRow[] | undefined): { timestamp: string; level: number }[] {
+  if (!rows?.length) return [];
+  const from = Date.parse(rows[0]!.reading_at) - CHART_WINDOW_MS;
+  return rows
+    .filter((r) => Date.parse(r.reading_at) >= from)
+    .map((r) => ({ timestamp: r.reading_at, level: bbwsCm(r.level_cm) }))
+    .reverse();
+}
+
 /** Di luar papan: angka batas papan (dipakai kartu dan "Rata-rata Level"), teks "< 100 cm" / "> 470 cm". */
 export function cameraLevel(r: CameraReadingLite): { level: number; text?: string } {
   if (r.kind === 'above') return { level: CAM_BOARD_TOP_CM, text: `> ${CAM_BOARD_TOP_CM} cm` };
@@ -261,6 +287,7 @@ export async function fetchDashboardSnapshot(
 ): Promise<{
   devices: Device[];
   histories: Record<string, WaterReading[]>;
+  bbws: Record<string, BbwsRow[]>;
 }> {
   const { data: configs, error: errConfigs } = await supabase
     .from('device_configs')
@@ -304,6 +331,16 @@ export async function fetchDashboardSnapshot(
     else camsByDevice.set(r.device_id, [r]);
   }
 
+  // Data BBWS (publik, dari bbws_readings). Gagal dibaca = abaikan, seperti kamera.
+  const { data: bbwsRows } = await supabase
+    .from('bbws_readings')
+    .select('device_id, reading_at, level_cm')
+    .eq('deployment_slug', deploymentSlug)
+    .order('reading_at', { ascending: false })
+    .limit(HISTORY_CAP * 2);
+  const bbws: Record<string, BbwsRow[]> = {}; // terbaru dulu
+  for (const r of (bbwsRows ?? []) as BbwsRow[]) (bbws[r.device_id] ??= []).push(r);
+
   // Grafik ikut wasit yang sama dengan kartu dan WA: tidak ada gerigi kamera-sensor.
   const histories: Record<string, WaterReading[]> = {};
   for (const c of (configs ?? []) as DeviceConfigRow[]) {
@@ -318,7 +355,7 @@ export async function fetchDashboardSnapshot(
     mapRowToDevice(c, latestByDevice.get(c.device_id), camsByDevice.get(c.device_id)?.[0])
   );
 
-  return { devices, histories };
+  return { devices, histories, bbws };
 }
 
 /**
