@@ -71,7 +71,7 @@ export function HlsPlayer({ src, poster, className }: HlsPlayerProps) {
             </>
           )}
           {state === 'stopped' && (
-            <p className="px-4 text-center text-xs">Live dihentikan otomatis untuk menghemat kuota</p>
+            <p className="px-4 text-center text-xs">Masih menonton?</p>
           )}
           <Button type="button" size="sm" onClick={() => setState('playing')} className="gap-1">
             <Play className="h-4 w-4" />
