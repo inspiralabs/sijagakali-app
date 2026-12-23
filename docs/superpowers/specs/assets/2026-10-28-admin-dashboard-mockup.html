@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiJagaKali Admin, Dashboard (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14202b; --muted:#56636f; --line:#e3e8ec; --paper:#fff; --soft:#f2f5f7;
+    --river:#0f6e63; --glass:rgba(255,255,255,.62); --glass-line:rgba(255,255,255,.9);
+    --sky:linear-gradient(180deg,#9cc6d9 0%,#cfe2e6 38%,#e9e1cf 62%,#b9a786 100%);
+    --normal:#1D9E75; --waspada:#BA7517; --siaga:#D85A30; --bahaya:#A32D2D; --stale:#8A939B;
+    --t-normal:#157a5a; --t-waspada:#8A5410; --t-siaga:#A8401B; --t-bahaya:#A32D2D; --t-stale:#5d666e;
+    --bowl:#dbe7ec; --bowl-line:#b9c9d1; --tick-off:#c9d1d7;
+    --nav-active:#0f6e63; --nav-active-ink:#fff;
+  }
+  .dark{
+    --ink:#e6edf2; --muted:#9fb0bc; --line:#2a3640; --paper:#15202a; --soft:#1c2832;
+    --river:#3fbf9f; --glass:rgba(14,24,32,.62); --glass-line:rgba(255,255,255,.08);
+    --sky:linear-gradient(180deg,#0e1b26 0%,#13283a 40%,#1d3140 65%,#2a2f2c 100%);
+    --t-normal:#4fd1a5; --t-waspada:#e6a54a; --t-siaga:#f08a62; --t-bahaya:#f07a7a; --t-stale:#a9b3bb;
+    --bowl:#1f2f3a; --bowl-line:#33475a; --tick-off:#33424e;
+    --nav-active:#3fbf9f; --nav-active-ink:#0d1418;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--sky);min-height:100vh}
+  button,a{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--river);outline-offset:2px}
+  a{text-decoration:none}
+  svg{flex:none}
+
+  .demo{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:11px;max-width:calc(100vw - 24px)}
+  .demo button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:600}
+  .demo button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+  /* ===== SHELL ===== */
+  .shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:14px;padding:14px;min-height:100vh}
+  .side{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:14px;height:calc(100vh - 28px)}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 14px}
+  .logo{width:36px;height:36px;border-radius:11px;background:var(--river);color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700}
+  .brand b{display:block;font-size:17px;font-weight:800;line-height:1.1}.brand small{font-size:11px;color:var(--muted)}
+  .grp{font-size:11px;font-weight:700;color:var(--muted);padding:12px 10px 4px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;font-size:14px;font-weight:600;color:var(--ink);min-height:40px}
+  .nav a:hover{background:var(--soft)}
+  .nav a[aria-current=page]{background:var(--nav-active);color:var(--nav-active-ink)}
+  .nav a svg{width:18px;height:18px}
+  .side .out{margin-top:auto;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted);text-align:left}
+  .side .out:hover{background:var(--soft);color:var(--ink)}
+
+  .frame{border-radius:24px;padding:16px 18px;background:var(--glass);backdrop-filter:blur(22px);border:1px solid var(--glass-line);box-shadow:0 30px 80px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:12px;min-width:0}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .top h1{margin:0;font-size:20px;font-weight:800}
+  .top .sub{font-size:12px;color:var(--muted)}
+  .tools{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .fresh{font-size:12px;color:var(--muted);text-align:right;line-height:1.35;margin-right:6px}
+  .fresh strong{color:var(--ink)}
+  .ib{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;position:relative}
+  .ib svg{width:18px;height:18px}
+  .ib.on{background:var(--river);border-color:var(--river);color:#fff}
+  .dark .ib.on{color:#0d1418}
+  .pop{position:absolute;top:46px;right:0;z-index:40;width:270px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.18);padding:12px;text-align:left;cursor:default}
+  .pop[hidden]{display:none}
+  .pop h4{margin:0 0 8px;font-size:13px}
+  .pop .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .pop .row:first-of-type{border-top:0}
+  .sw{width:42px;height:24px;border-radius:12px;background:var(--line);border:0;position:relative;flex:none}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw[aria-checked=true]{background:var(--river)}.sw[aria-checked=true]::after{left:21px}
+  .pop input[type=range]{width:100%}
+  .pop small{color:var(--muted);font-size:12px}
+
+  /* ===== CONTENT ===== */
+  .hero{display:grid;grid-template-columns:minmax(250px,290px) minmax(0,1fr) minmax(270px,310px);gap:10px;min-height:0}
+  .lead{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0}
+  .lead h2{font-size:clamp(24px,2.3vw,30px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:800}
+  .lead p.sum{font-size:14px;line-height:1.45;color:var(--muted);margin:0}
+  .stat{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:6px 8px;margin-left:-8px;border:1px solid transparent;background:none;text-align:left;width:100%}
+  .stat.click:hover{background:var(--paper);border-color:var(--line)}
+  .stat .ic{width:36px;height:36px;border-radius:11px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:600;display:block}
+  .stat .v{font-size:18px;font-weight:800;display:block}
+  .stat .go{font-size:12px;font-weight:700;color:var(--river);display:block}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .qbtn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;min-height:40px}
+  .qbtn:hover{border-color:var(--river)}
+  .gauge{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .gauge svg{width:100%;display:block}
+  .wave{animation:flow 6s linear infinite}
+  @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+  .stale .wave{animation:none}
+  @media (prefers-reduced-motion:reduce){.wave{animation:none}}
+
+  .right{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .card{background:var(--paper);border-radius:18px;border:1px solid var(--line);padding:14px}
+  .card h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .link{border:0;background:none;color:var(--river);font-size:12px;font-weight:700;padding:4px 2px}
+
+  /* Kondisi perangkat */
+  .health{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .hcell{border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-width:0}
+  .hcell small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+  .hcell b{display:block;font-size:17px;font-weight:800;margin:2px 0 5px;white-space:nowrap}
+  .hcell span.q{font-size:11px;font-weight:700}
+  .meter{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:3px}
+  .bars{display:flex;gap:2px;align-items:flex-end;height:14px}
+  .bars i{width:5px;border-radius:1px;background:var(--line)}
+  .hcell.na b{color:var(--muted);font-size:13px;font-weight:700;white-space:normal}
+  .hfoot{font-size:11px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  .cam{border-radius:12px;position:relative;overflow:hidden;background:#2b4549;width:100%;border:0;padding:0;display:block;aspect-ratio:16/9}
+  .cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-orientation:none}
+  .ts{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:5px}
+  .enlarge{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.92);color:#14202b;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px}
+  .seg{display:flex;gap:2px;background:var(--soft);border-radius:8px;padding:2px}
+  .seg button{border:0;background:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+
+  .below{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:10px;min-height:0}
+  .below .card{display:flex;flex-direction:column;min-height:0}
+  #chart{flex:1;min-height:0}
+  .alerts{flex:1;min-height:0;overflow:auto}
+  .ev{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .ev:last-child{border-bottom:0}
+  .lv{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+  .ev b{font-size:13px;display:block}.ev small{font-size:12px;color:var(--muted)}
+  .ev time{font-size:12px;font-weight:600;color:var(--muted)}
+
+  /* ===== nav bawah (ponsel & tablet) ===== */
+  .bnav{display:none}
+  dialog{border:0;padding:0;border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.35)}
+  dialog::backdrop{background:rgba(10,20,28,.55)}
+
+  /* DESKTOP >= 1280 x 700: satu layar */
+  @media (min-width:1280px) and (min-height:700px){
+    .shell{height:100vh}
+    .frame{height:calc(100vh - 28px);display:grid;grid-template-rows:auto minmax(0,1.3fr) minmax(0,1fr)}
+    .gauge svg{height:100%;width:auto;max-width:100%}
+    .right .cam{aspect-ratio:auto;flex:1;min-height:110px}
+    .right .card:last-child{flex:1;display:flex;flex-direction:column;min-height:0}
+  }
+  @media not ((min-width:1280px) and (min-height:700px)){
+    #chart{height:230px}
+  }
+  /* 1024-1279: sidebar tetap, konten dua kolom */
+  @media (max-width:1279px){
+    .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+    .below{grid-template-columns:1fr}
+  }
+  /* < 1024: tanpa sidebar, nav bawah */
+  @media (max-width:1023px){
+    .shell{grid-template-columns:1fr;padding:10px 10px 88px}
+    .side{display:none}
+    .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+    .bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);border:0;background:none;padding:6px 2px;min-height:52px;border-radius:12px}
+    .bnav [aria-current=page]{color:var(--river)}
+    .bnav svg{width:22px;height:22px}
+    .demo{bottom:80px}
+  }
+  /* PONSEL < 700 */
+  @media (max-width:699px){
+    .frame{padding:14px;border-radius:20px}
+    .top h1{font-size:18px}
+    .top .sub{display:none}
+    .fresh{font-size:11px;margin-right:0}
+    .tools .desk{display:none}
+    .ib{width:44px;height:44px}
+    .hero{grid-template-columns:1fr}
+    .right{display:flex}
+    .health{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .hcell{padding:8px}
+    .hcell b{font-size:15px}
+    .pop{position:fixed;left:10px;right:10px;top:70px;width:auto}
+    #chart{height:190px}
+    .demo{position:static;margin:10px;box-shadow:none}
+  }
+  #menu{width:min(420px,calc(100% - 24px))}
+  #menu .nav{padding:8px 10px 14px}
+  #menu .nav a{min-height:48px}
+  #menu header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
+  .close{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-size:20px}
+</style>
+</head>
+<body>
+
+<div class="demo" role="group" aria-label="Kontrol demo mockup">
+  <b>Demo:</b>
+  <button data-s="normal">Normal</button><button data-s="waspada" aria-pressed="true">Waspada</button><button data-s="bahaya">Bahaya</button><button data-s="stale">Data basi</button>
+  <span>|</span>
+  <button id="d-health" aria-pressed="true">Telemetri lengkap</button><button id="d-nobat" aria-pressed="false">Baterai & suhu tanpa data</button>
+</div>
+
+<div class="shell">
+  <aside class="side" aria-label="Navigasi admin">
+    <div class="brand"><span class="logo">[LOGO]</span><div><b>SiJagaKali</b><small>Admin, Desa Bojong Kulur</small></div></div>
+    <nav class="nav" id="nav-desk"></nav>
+    <a class="out" href="2026-11-05-admin-pages-mockup.html#/login"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4H4v12h4M12 6l4 4-4 4M16 10H8"/></svg>Keluar</a>
+  </aside>
+
+  <main class="frame" id="frame">
+    <div class="top">
+      <div><h1>Dashboard</h1><div class="sub">1 titik pantau aktif</div></div>
+      <div class="tools">
+        <div class="fresh" id="fresh">Data terakhir<br><strong>1 menit lalu</strong></div>
+        <!-- Sirine: aktif/nonaktif + durasi + mute digabung satu menu; di desktop mute & bunyi notifikasi juga punya tombol cepat -->
+        <div style="position:relative">
+          <button class="ib on" id="siren-btn" aria-haspopup="true" aria-expanded="false" aria-label="Pengaturan sirine dan suara" title="Sirine dan suara">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 15V10a5 5 0 0 1 10 0v5M3 15h14M10 2v1.5M3.5 5l1 1M16.5 5l-1 1"/></svg>
+          </button>
+          <div class="pop" id="siren-pop" hidden role="dialog" aria-label="Sirine dan suara">
+            <h4>Sirine dan suara</h4>
+            <div class="row"><span>Sirine di browser ini<br><small>Berbunyi saat titik masuk Siaga atau Bahaya</small></span><button class="sw" role="switch" aria-checked="true" aria-label="Sirine di browser ini"></button></div>
+            <div class="row" style="display:block"><span style="display:flex;justify-content:space-between">Durasi bunyi <b id="dur-v">30 detik</b></span><input type="range" min="5" max="120" value="30" id="dur" aria-label="Durasi bunyi sirine"></div>
+            <div class="row"><span>Bisukan sirine di perangkat ini</span><button class="sw" role="switch" aria-checked="false" aria-label="Bisukan sirine"></button></div>
+            <div class="row"><span>Bunyi notifikasi</span><button class="sw" role="switch" aria-checked="true" aria-label="Bunyi notifikasi"></button></div>
+          </div>
+        </div>
+        <button class="ib desk" aria-label="Bisukan sirine" title="Sirine aktif, klik untuk bisukan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/></svg></button>
+        <button class="ib desk" aria-label="Bunyi notifikasi aktif" title="Bunyi notifikasi aktif"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13zM8.5 17.5h3"/></svg></button>
+        <button class="ib" id="theme" aria-label="Ganti tema terang/gelap"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 12.5A6.5 6.5 0 1 1 7.5 4a5 5 0 0 0 8.5 8.5z"/></svg></button>
+      </div>
+    </div>
+
+    <section class="hero" id="hero">
+      <div class="lead">
+        <h2 id="title"></h2>
+        <p class="sum" id="sum"></p>
+        <button class="stat click">
+          <span class="ic"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#3b6e8f" stroke-width="2"><path d="M5 12a4 4 0 0 1 1-7.9A5 5 0 0 1 15.5 6 3 3 0 0 1 15 12H5z"/><path d="M7 15l-1 2M11 15l-1 2M15 15l-1 2"/></svg></span>
+          <span><span class="k">Cuaca BMKG sekarang</span><span class="v">27°C, Hujan ringan</span><span class="go">Lihat prakiraan per jam</span></span>
+        </button>
+        <div class="stat">
+          <span class="ic"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15l4-5 3 3 6-8"/></svg></span>
+          <span><span class="k">Perubahan 1 jam terakhir</span><span class="v" id="rate"></span></span>
+        </div>
+        <div class="quick">
+          <a class="qbtn" href="2026-11-05-admin-pages-mockup.html#/devices/node-001/settings"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg>Pengaturan</a>
+          <a class="qbtn" href="2026-11-05-admin-pages-mockup.html#/devices/node-001/notifications"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h14v9H8l-4 3v-3H3z"/></svg>Notifikasi WA</a>
+        </div>
+      </div>
+
+      <div class="gauge" id="gauge"></div>
+
+      <div class="right">
+        <div class="card">
+          <h3>Kondisi perangkat <span style="font-size:11px;color:var(--muted);font-weight:600">node-001</span></h3>
+          <div class="health" id="health"></div>
+          <div class="hfoot"><span>Detak terakhir 1 menit lalu</span><span>Sensor terbaca</span></div>
+        </div>
+        <div class="card">
+          <h3>CCTV <span class="seg" role="group" aria-label="Mode CCTV"><button aria-pressed="true">Snapshot</button><button aria-pressed="false">Live</button></span></h3>
+          <button class="cam" aria-label="Perbesar CCTV"><img src="2026-10-26-cctv-node-001.jpg" alt="Snapshot CCTV Sungai Cileungsi"><span class="ts">26 Okt, 16.04 WIB</span><span class="enlarge">Perbesar</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="below">
+      <div class="card">
+        <h3>Tinggi air 24 jam terakhir <button class="link">Buka grafik lengkap</button></h3>
+        <div id="chart"></div>
+      </div>
+      <div class="card">
+        <h3>Peringatan terbaru <a class="link" href="2026-11-05-admin-pages-mockup.html#/alerts">Semua peringatan</a></h3>
+        <div class="alerts">
+          <div class="ev"><span class="lv" style="background:var(--waspada)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Waspada</b><small>Siaga 3 · WA terkirim, 278 cm</small></div><time>10.57</time></div>
+          <div class="ev"><span class="lv" style="background:var(--normal)" title="Turun"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg></span><div><b>Kembali Normal</b><small>Siaga 4 · WA terkirim, 96 cm</small></div><time>10.57</time></div>
+          <div class="ev"><span class="lv" style="background:var(--siaga)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Siaga</b><small>Siaga 2 · WA terkirim, 312 cm</small></div><time>24 Okt</time></div>
+          <div class="ev"><span class="lv" style="background:var(--bahaya)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Bahaya</b><small>Siaga 1 · WA terkirim, 520 cm</small></div><time>24 Okt</time></div>
+          <div class="ev"><span class="lv" style="background:var(--siaga)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Siaga</b><small>Siaga 2 · WA terkirim, 305 cm</small></div><time>24 Okt</time></div>
+          <div class="ev"><span class="lv" style="background:var(--waspada)" title="Naik"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span><div><b>Naik ke Waspada</b><small>Siaga 3 · WA terkirim, 104 cm</small></div><time>24 Okt</time></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="bnav" aria-label="Navigasi admin">
+  <a href="2026-10-28-admin-dashboard-mockup.html" aria-current="page"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l8-7 8 7v8H3z"/></svg>Dashboard</a>
+  <a href="2026-11-05-admin-pages-mockup.html#/devices"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="14" height="16" rx="2"/><path d="M8 7h6M8 11h6"/></svg>Perangkat</a>
+  <a href="2026-11-05-admin-pages-mockup.html#/alerts"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 15V10a5 5 0 0 1 10 0v5l1.5 1.5h-13zM9.5 19h3"/></svg>Peringatan</a>
+  <a href="2026-11-05-admin-pages-mockup.html#/banjir/warga"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="3"/><circle cx="15" cy="9" r="2.5"/><path d="M3 18a5 5 0 0 1 10 0M12.5 18a4 4 0 0 1 7 0"/></svg>Warga</a>
+  <button id="menu-btn" aria-haspopup="dialog"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h14M4 11h14M4 16h14"/></svg>Menu</button>
+</nav>
+
+<dialog id="menu" aria-labelledby="menu-t">
+  <header><b id="menu-t" style="font-size:16px">Semua menu</b><button class="close" aria-label="Tutup" autofocus>×</button></header>
+  <nav class="nav" id="nav-mob"></nav>
+  <div style="padding:0 10px 14px"><button class="out" style="display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:1px solid var(--line);border-radius:11px;background:none;padding:0 12px;font-weight:700">Keluar</button></div>
+</dialog>
+
+<script>
+/* ---------- navigasi: satu sumber untuk sidebar & menu ponsel ---------- */
+const ICON={
+  dash:'<path d="M3 10l7-6 7 6v7H3z"/>',
+  alert:'<path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13zM8.5 17.5h3"/>',
+  logs:'<path d="M4 3h9l3 3v11H4z"/><path d="M7 9h6M7 12h6M7 15h4"/>',
+  dev:'<rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6"/>',
+  ev:'<path d="M2 13c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M2 16.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/><path d="M10 3v6"/>',
+  warga:'<circle cx="7" cy="7" r="2.5"/><circle cx="14" cy="8" r="2"/><path d="M2.5 16a4.5 4.5 0 0 1 9 0M11.5 16a3.5 3.5 0 0 1 6 0"/>',
+  map:'<path d="M10 17s5-4.5 5-9a5 5 0 0 0-10 0c0 4.5 5 9 5 9z"/><circle cx="10" cy="8" r="1.8"/>',
+  users:'<circle cx="10" cy="7" r="3"/><path d="M4 17a6 6 0 0 1 12 0"/>'
+};
+const NAV=[
+  ['Pantau',[['Dashboard','2026-10-28-admin-dashboard-mockup.html','dash',true],['Peringatan','2026-11-05-admin-pages-mockup.html#/alerts','alert'],['Logs','2026-11-05-admin-pages-mockup.html#/logs','logs']]],
+  ['Perangkat',[['Perangkat','2026-11-05-admin-pages-mockup.html#/devices','dev']]],
+  ['Data bencana',[['Kejadian banjir','2026-11-05-admin-pages-mockup.html#/banjir/kejadian','ev'],['Warga terdampak','2026-11-05-admin-pages-mockup.html#/banjir/warga','warga'],['Kelola wilayah','2026-11-05-admin-pages-mockup.html#/banjir/wilayah','map']]],
+  ['Akun',[['Manajemen admin','2026-11-05-admin-pages-mockup.html#/admin/users','users']]]
+];
+const navHtml=NAV.map(([g,items])=>`<div class="grp">${g}</div>`+items.map(([l,h,i,a])=>`<a href="${h}"${a?' aria-current="page"':''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">${ICON[i]}</svg>${l}</a>`).join('')).join('');
+document.getElementById('nav-desk').innerHTML=navHtml;
+document.getElementById('nav-mob').innerHTML=navHtml;
+
+/* ---------- data contoh ---------- */
+const C={normal:'#1D9E75',waspada:'#BA7517',siaga:'#D85A30',bahaya:'#A32D2D',stale:'#8A939B'};
+const LBL={normal:'Normal',waspada:'Waspada',siaga:'Siaga',bahaya:'Bahaya'};
+const SIAGA={normal:'Siaga 4',waspada:'Siaga 3',siaga:'Siaga 2',bahaya:'Siaga 1'};
+const T={waspada:100,siaga:300,awas:500}; const MAX=600;
+const LEVELS={normal:62,waspada:278,siaga:341,bahaya:520,stale:278};
+const zoneOf=v=>v>=T.awas?'bahaya':v>=T.siaga?'siaga':v>=T.waspada?'waspada':'normal';
+let state='waspada', hasBattery=true;
+
+function gauge(level,stale){
+  const W=600,H=430,cx=300,cy=380,R1=250,R2=222;
+  const pt=(v,r)=>{const a=Math.PI*(1-v/MAX);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
+  const col=v=>stale?C.stale:C[zoneOf(v)];const m=innerWidth<1280;
+  let s=`<svg viewBox="-70 85 ${W+140} ${H-85}" role="img" aria-label="Tinggi air ${level} cm">`;
+  s+=`<defs><clipPath id="bowl"><path d="M${cx-125} ${cy} A125 125 0 0 1 ${cx+125} ${cy}Z"/></clipPath>
+  <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${stale?'#9aa5ad':'#3f8fb0'}"/><stop offset="1" stop-color="${stale?'#5f6a72':'#1c4f66'}"/></linearGradient></defs>`;
+  for(let v=0;v<=MAX;v+=7.5){const major=v%60===0,done=v<=level;const [x1,y1]=pt(v,R1),[x2,y2]=pt(v,major?R2-8:R2);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${done?col(v):'var(--tick-off)'}" stroke-width="${major?3:2}" stroke-linecap="round"/>`;}
+  for(const [l,v] of [['Waspada',T.waspada],['Siaga',T.siaga],['Awas',T.awas]]){
+    const [x,y]=pt(v,R1+14),[a,b]=pt(v,R1+4),[c,d]=pt(v,R2-4);
+    const anc=v<MAX/2-10?'end':v>MAX/2+10?'start':'middle';
+    s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${C[zoneOf(v)]}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/>`;
+    s+=`<text x="${x}" y="${y}" text-anchor="${anc}" font-size="${m?28:16}" font-weight="700" fill="${m?C[zoneOf(v)]:'var(--ink)'}">${m?'':l+' '}<tspan ${m?'':'fill="var(--muted)" font-weight="600"'}>${v}</tspan></text>`;}
+  const [mx,my]=pt(Math.min(level,MAX),R1+2);
+  s+=`<circle cx="${mx}" cy="${my}" r="9" fill="var(--paper)" stroke="${col(level)}" stroke-width="4"/>`;
+  const wy=cy-125*(Math.min(level,MAX)/MAX);let w=`M${cx-300} ${wy}`;for(let x=cx-300;x<cx+420;x+=60)w+=` q30 -8 60 0`;
+  s+=`<path d="M${cx-125} ${cy} A125 125 0 0 1 ${cx+125} ${cy}Z" fill="var(--bowl)" stroke="var(--bowl-line)"/>`;
+  s+=`<g clip-path="url(#bowl)"><g class="wave"><path d="${w} L${cx+420} ${cy} L${cx-300} ${cy}Z" fill="url(#wat)"/><path d="${w}" fill="none" stroke="#cfe8f2" stroke-width="2" opacity="${stale?0:1}"/></g></g>`;
+  s+=`<text x="${cx}" y="${cy-136}" text-anchor="middle" fill="var(--ink)" font-weight="800" letter-spacing="-2"><tspan font-size="${m?72:62}">${level}</tspan><tspan font-size="${m?30:24}" dx="6">cm</tspan></text><text x="${cx}" y="${cy+30}" text-anchor="middle" font-size="${m?26:15}" font-weight="600" fill="var(--muted)">${stale?'pembacaan terakhir, belum diperbarui':'tinggi muka air saat ini'}</text></svg>`;
+  if(m)s+=`<p style="margin:4px 0 0;text-align:center;font-size:13px;color:var(--muted)">Ambang: <b style="color:var(--t-waspada)">Waspada ${T.waspada}</b>, <b style="color:var(--t-siaga)">Siaga ${T.siaga}</b>, <b style="color:var(--t-bahaya)">Awas ${T.awas}</b> cm</p>`;
+  return s;
+}
+function chart(el,pts){
+  const w=Math.max(el.clientWidth,280),h=Math.max(el.clientHeight,150);
+  const y=v=>h-24-(v/MAX)*(h-40), x=i=>36+i*(w-46)/(pts.length-1);
+  const c=C[state==='stale'?'stale':zoneOf(pts.at(-1))];
+  let p=pts.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  let s=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block">`;
+  for(const v of [0,200,400,600])s+=`<text x="0" y="${y(v)+4}" font-size="10" fill="var(--muted)">${v}</text><line x1="36" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;
+  for(const [k,v] of [['waspada',100],['siaga',300],['bahaya',500]])s+=`<line x1="36" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="${C[k]}" stroke-dasharray="5 4"/>`;
+  s+=`<path d="${p} L${x(pts.length-1)} ${y(0)} L36 ${y(0)}Z" fill="${c}" opacity=".14"/><path d="${p}" fill="none" stroke="${c}" stroke-width="2.2"/>`;
+  s+=`<circle cx="${x(pts.length-1)}" cy="${y(pts.at(-1))}" r="5" fill="var(--paper)" stroke="${c}" stroke-width="2.5"/>`;
+  ['24 jam lalu','18 jam','12 jam','6 jam','kini'].forEach((t,i)=>s+=`<text x="${36+i*(w-60)/4}" y="${h-4}" font-size="10" fill="var(--muted)">${t}</text>`);
+  el.innerHTML=s+'</svg>';
+}
+function series(end){const a=[];for(let i=0;i<48;i++){const t=i/47;a.push(Math.round(60+(end-60)*Math.pow(t,2.2)+Math.sin(i*1.3)*18*t));}a[47]=end;return a;}
+
+/* ---------- kondisi perangkat ---------- */
+/* Ambang kualitas sinyal Wi-Fi (RSSI dBm) dan baterai: keputusan desain, bisa disetel */
+const rssiQ=r=>r>=-60?['Sangat baik',4,'var(--t-normal)']:r>=-70?['Baik',3,'var(--t-normal)']:r>=-80?['Lemah',2,'var(--t-waspada)']:['Buruk',1,'var(--t-bahaya)'];
+const batQ=b=>b>=50?['var(--normal)','var(--t-normal)']:b>=20?['var(--waspada)','var(--t-waspada)']:['var(--bahaya)','var(--t-bahaya)'];
+function health(){
+  const stale=state==='stale', bat=86, rssi=-67, temp=41.2;
+  const [q,n,qc]=rssiQ(rssi);
+  const batCell=!hasBattery
+    ? `<div class="hcell"><small>Baterai</small><b>-</b></div>`
+    : `<div class="hcell"><small>Baterai</small><b>${bat}%</b><div class="meter"><i style="width:${bat}%;background:${batQ(bat)[0]}"></i></div></div>`;
+  document.getElementById('health').innerHTML = batCell +
+    `<div class="hcell"><small>Sinyal Wi-Fi</small><b>${rssi} dBm</b><span style="display:flex;align-items:center;gap:6px"><span class="bars" aria-hidden="true">${[1,2,3,4].map(i=>`<i style="height:${i*25}%;${i<=n?'background:'+qc:''}"></i>`).join('')}</span><span class="q" style="color:${qc}">${q}</span></span></div>`+
+    (!hasBattery?`<div class="hcell"><small>Suhu</small><b>-</b></div>`:`<div class="hcell"><small>Suhu</small><b>${temp}°C</b><span class="q" style="color:var(--t-normal)">Normal</span></div>`);
+  if(stale) document.querySelectorAll('.hcell b').forEach(b=>b.insertAdjacentHTML('afterend','<small style="color:var(--t-stale)">pembacaan 11.15</small>'));
+}
+
+function render(){
+  const stale=state==='stale', lv=LEVELS[state], z=zoneOf(lv);
+  document.getElementById('gauge').innerHTML=gauge(lv,stale);
+  document.getElementById('hero').classList.toggle('stale',stale);
+  const tcol=stale?'var(--t-stale)':`var(--t-${z})`;
+  document.getElementById('title').innerHTML= stale?`Sungai Cileungsi <em style="font-style:normal;color:${tcol}">belum ada data baru</em>`:`Sungai Cileungsi sedang <em style="font-style:normal;color:${tcol}">${LBL[z]}</em>`;
+  const next=z==='normal'?['Waspada',T.waspada]:z==='waspada'?['Siaga',T.siaga]:z==='siaga'?['Awas',T.awas]:null;
+  document.getElementById('sum').textContent= stale?'Perangkat belum mengirim data sejak 11.15 WIB. Angka di bawah adalah pembacaan terakhir.'
+    : next?`${SIAGA[z]}, Jembatan PT Wika. ${next[1]-lv} cm lagi sebelum level ${next[0]}.`:`${SIAGA[z]}, Jembatan PT Wika. ${lv-T.awas} cm di atas ambang Awas.`;
+  document.getElementById('rate').textContent=stale?'Tidak diketahui':'+12 cm';
+  document.getElementById('fresh').innerHTML=stale?'Data terakhir<br><strong style="color:var(--t-stale)">26 Okt, 11.15</strong>':'Data terakhir<br><strong>1 menit lalu</strong>';
+  health();
+  chart(document.getElementById('chart'),series(lv));
+}
+
+/* ---------- interaksi ---------- */
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+const dh=document.getElementById('d-health'),dn=document.getElementById('d-nobat');
+dh.onclick=()=>{hasBattery=true;dh.setAttribute('aria-pressed',true);dn.setAttribute('aria-pressed',false);health();};
+dn.onclick=()=>{hasBattery=false;dn.setAttribute('aria-pressed',true);dh.setAttribute('aria-pressed',false);health();};
+const sb=document.getElementById('siren-btn'),sp=document.getElementById('siren-pop');
+sb.onclick=e=>{e.stopPropagation();sp.hidden=!sp.hidden;sb.setAttribute('aria-expanded',!sp.hidden);};
+sp.onclick=e=>e.stopPropagation();
+document.addEventListener('click',()=>{sp.hidden=true;sb.setAttribute('aria-expanded',false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sp.hidden){sp.hidden=true;sb.setAttribute('aria-expanded',false);sb.focus();}});
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true'));
+document.getElementById('dur').oninput=e=>document.getElementById('dur-v').textContent=e.target.value+' detik';
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)));
+document.getElementById('theme').onclick=()=>{document.documentElement.classList.toggle('dark');render();};
+const menu=document.getElementById('menu');
+document.getElementById('menu-btn').onclick=()=>menu.showModal();
+menu.querySelector('.close').onclick=()=>menu.close();
+menu.addEventListener('click',e=>{if(e.target===menu)menu.close();});
+addEventListener('resize',render);
+render();
+</script>
+</body>
+</html>
